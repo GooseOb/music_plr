@@ -17,9 +17,9 @@ scripts/verify.sh          # cargo +nightly fmt && cargo clippy && cargo test &&
 scripts/install-hooks.sh   # once per clone: the same checks run on every commit
 ```
 
-External tools at runtime: `yt-dlp` (stream/download; the app can install a
-verified copy itself), D-Bus session bus on Linux for MPRIS (Windows/macOS use
-native media controls).
+External tools at runtime: `yt-dlp` (stream/download; the app can install and
+update a verified copy itself), D-Bus session bus on Linux for MPRIS
+(Windows/macOS use native media controls).
 
 ## Git
 

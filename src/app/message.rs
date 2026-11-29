@@ -86,6 +86,14 @@ pub enum BackendResult {
     DependencyInstalled(DepKind, Result<(), String>),
     DependencyProgress(DepKind, u64, u64),
     DependencyDeleted(DepKind, Result<(), String>),
+    /// Result of the background dependency probe: resolved versions and, when
+    /// a release lookup ran, the newer tag or its error. `remote` reports
+    /// whether the network half ran, so only that probe clears the in-flight
+    /// guard.
+    DependencyProbed {
+        remote: bool,
+        results: Vec<(DepKind, crate::deps::DepProbe)>,
+    },
     ProviderResolved {
         original: Track,
         provider: ProviderId,
@@ -430,6 +438,7 @@ pub enum Message {
     DepDismiss,
     DepSettingsInstall(DepKind),
     DepSettingsDelete(DepKind),
+    DepSettingsUpdate(DepKind),
 
     /// Trigger a background version check (GitHub releases API).
     CheckForUpdates,

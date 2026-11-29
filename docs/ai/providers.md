@@ -118,6 +118,18 @@ web-family clients need a PO token on some networks, mobile/TV usually don't, so
 no single client works everywhere). Race events surface as
 `BackendResult::PlayerClientEvent` and become toasts.
 
+`deps::resolve_yt_dlp` decides which binary every helper runs: the
+`GOOSEMUSIC_YT_DLP` override, else the newer of the app-managed copy and a
+`PATH` install. Keep that ordering in mind when debugging "works in my shell but
+not in the app" reports — the managed copy lives under the data directory.
+
+A stream that dies with a client-dependent error (`is_client_failure`: missing
+format, sign-in/bot/PO-token walls, inaccessible video) retries once after
+forgetting the cached client. If that retry also fails with an extractor-shaped
+error (`is_outdated_failure`, which excludes content errors like "video
+unavailable"), the player raises the "yt-dlp may be out of date" hint once per
+failing streak instead of only showing the raw error.
+
 ## Artist page
 
 `ViewKind::Artist(ArtistEntry { id, name, source, page })` carries a serializable

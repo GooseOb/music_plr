@@ -41,6 +41,12 @@ pub struct Config {
     /// Whether the app queries crates.io for a newer release at startup.
     #[serde(default = "default_true")]
     pub check_updates_on_startup: bool,
+    /// Whether the app looks for a newer app-managed `yt-dlp` at startup. Kept
+    /// separate from [`Self::check_updates_on_startup`] because self-updates can
+    /// be impossible (package-managed installs) while `yt-dlp` is still the
+    /// app's to update.
+    #[serde(default = "default_true")]
+    pub check_dep_updates_on_startup: bool,
     /// Providers the user switched off in Settings. They disappear from every
     /// picker, submenu and server-playlist group, while tracks that already
     /// carry their identity keep playing.
@@ -88,6 +94,7 @@ impl Default for Config {
             translation_language: String::new(),
             translation_prompt: default_translation_prompt(),
             check_updates_on_startup: true,
+            check_dep_updates_on_startup: true,
             disabled_providers: std::collections::BTreeSet::new(),
             disabled_lyrics_providers: std::collections::BTreeSet::new(),
         }
@@ -143,6 +150,7 @@ mod tests {
         assert!(cfg.translation_api_key.is_empty());
         assert!(cfg.translation_language.is_empty());
         assert!(cfg.check_updates_on_startup);
+        assert!(cfg.check_dep_updates_on_startup);
         assert_eq!(cfg.default_lyrics_provider, LyricsProvider::LrcLib);
         assert!(cfg.disabled_lyrics_providers.is_empty());
     }
@@ -167,6 +175,7 @@ mod tests {
             translation_language: "Spanish".into(),
             translation_prompt: "translate".into(),
             check_updates_on_startup: false,
+            check_dep_updates_on_startup: false,
             disabled_providers: [ProviderId::LastFm].into(),
             disabled_lyrics_providers: [LyricsProvider::Genius].into(),
         };
@@ -215,6 +224,7 @@ mod tests {
         assert_eq!(cfg.translation_model, crate::translate::DEFAULT_MODEL);
         assert_eq!(cfg.translation_prompt, crate::translate::DEFAULT_PROMPT);
         assert!(cfg.check_updates_on_startup);
+        assert!(cfg.check_dep_updates_on_startup);
         assert!(cfg.disabled_providers.is_empty());
         assert_eq!(cfg.default_lyrics_provider, LyricsProvider::LrcLib);
         assert!(cfg.disabled_lyrics_providers.is_empty());

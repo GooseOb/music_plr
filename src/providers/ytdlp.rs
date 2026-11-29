@@ -120,23 +120,45 @@ pub(crate) fn forget_client() {
     }
 }
 
-/// Whether yt-dlp's stderr looks like a client-dependent failure (missing
-/// format, inaccessible video, sign-in/bot/PO-token walls) where another
+/// Markers where another player client may succeed: missing format,
+/// inaccessible video, sign-in/bot/PO-token walls.
+const CLIENT_FAILURES: &[&str] = &[
+    "requested format is not available",
+    "video unavailable",
+    "video is unavailable",
+    "sign in to confirm",
+    "not a bot",
+    "po token",
+    "login required",
+];
+
+/// Markers where the extractor itself is likely stale: bot/PO-token walls and
+/// missing formats. Content errors ("video unavailable") are left out so the
+/// "yt-dlp may be out of date" hint doesn't blame the tool for a deleted video.
+const OUTDATED_FAILURES: &[&str] = &[
+    "requested format is not available",
+    "sign in to confirm",
+    "not a bot",
+    "po token",
+    "login required",
+];
+
+fn matches_any(stderr: &str, markers: &[&str]) -> bool {
+    let lower = stderr.to_ascii_lowercase();
+    markers.iter().any(|marker| lower.contains(marker))
+}
+
+/// Whether yt-dlp's stderr looks like a client-dependent failure where another
 /// player client may succeed — as opposed to network/tool errors where
 /// retrying with a different client is pointless.
 pub(crate) fn is_client_failure(stderr: &str) -> bool {
-    let lower = stderr.to_ascii_lowercase();
-    [
-        "requested format is not available",
-        "video unavailable",
-        "video is unavailable",
-        "sign in to confirm",
-        "not a bot",
-        "po token",
-        "login required",
-    ]
-    .iter()
-    .any(|marker| lower.contains(marker))
+    matches_any(stderr, CLIENT_FAILURES)
+}
+
+/// Whether yt-dlp's stderr suggests the extractor is out of date rather than
+/// the video being gone or restricted.
+pub(crate) fn is_outdated_failure(stderr: &str) -> bool {
+    matches_any(stderr, OUTDATED_FAILURES)
 }
 
 /// Resolve the player client for `url`, emitting [`ClientEvent`]s for toasts.
@@ -401,5 +423,23 @@ mod tests {
             "ERROR: HTTP Error 500: Internal Server Error"
         ));
         assert!(!is_client_failure(""));
+    }
+
+    #[test]
+    fn outdated_failures_exclude_content_errors() {
+        assert!(is_outdated_failure(
+            "ERROR: [youtube] abc: Requested format is not available"
+        ));
+        assert!(is_outdated_failure("Sign in to confirm you're not a bot"));
+        assert!(is_outdated_failure(
+            "Failed to fetch PO Token for web client"
+        ));
+        assert!(!is_outdated_failure("ERROR: This video is unavailable"));
+        assert!(!is_outdated_failure(
+            "ERROR: [youtube] abc: Video is unavailable"
+        ));
+        assert!(!is_outdated_failure(
+            "ERROR: Service unavailable (HTTP 503)"
+        ));
     }
 }

@@ -13,10 +13,12 @@ auto-generated compare link below it.
 ### Added
 
 - Shuffle button in the Up Next queue header that randomly reorders the queue.
+- "Check for dependency updates on startup" checkbox in Settings.
 
 ### Changed
 
 - Number of tracks is displayed in local playlist header instead of "Local files", which might've been misleading - tracks are not stored locally.
+- App-managed `yt-dlp` installs the latest version by default rather than a specific one.
 
 ## [1.7.0] - 2026-11-23
 

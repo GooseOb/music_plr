@@ -44,6 +44,7 @@ src/
 │                           #   s3_playlists, search_history, server_playlists, session, thumbnails,
 │                           #   trashbin — see data.md
 ├── deps.rs                 # runtime dependency detection + verified yt-dlp self-install
+├── net.rs                  # shared HTTP agents, User-Agent, throttled body reader, SHA-256
 ├── providers/              # types + dispatch (mod.rs), Home rows (home.rs), artist page
 │                           #   (artist_page.rs), errors (error.rs), yt-dlp helpers (ytdlp.rs) and
 │                           #   backends: audius, bandcamp, jellyfin, lastfm, musicbrainz, s3,
@@ -127,7 +128,7 @@ tab)` syncs in place (track tabs extend their list, card tabs extend theirs via
   (`TranslationDone`/`Error`);
 - server playlists (`ServerPlaylists`, `ServerPlaylistWritten` with the write id
   whose inverse is applied on failure);
-- runtime deps (`DependencyInstalled/Progress/Deleted`) and app updates;
+- runtime deps (`DependencyInstalled/Progress/Deleted/Probed`) and app updates;
 - local files, playlist import picks, provider/edit-track resolution.
 
 ## Media controls
@@ -140,11 +141,26 @@ after the window opens).
 
 ## Runtime dependencies and self-update
 
-- `deps.rs` detects external tools (`DepKind`, currently yt-dlp) and can install a
-  pinned release (`YT_DLP_VERSION` + SHA-256 map) into the data directory; copies
-  in the old cache location are migrated at startup. Progress and results travel
-  as `BackendResult::Dependency*`, mirrored into `MusicPlayer.dep_ops` so the
-  startup dialog and Settings share one status.
+- `deps.rs` detects external tools (`DepKind`, currently yt-dlp) and installs
+  the latest upstream release into the data directory, verifying the binary
+  against that release's `SHA2-256SUMS`; the release tag is sanitized into a
+  directory name before use. Resolution runs whichever of the managed copy and
+  a `PATH` install is newer, so a system yt-dlp is never shadowed by a stale
+  managed one; copies in the old cache location are migrated at startup.
+  `installed_version` reports the version of that resolved binary, not of the
+  managed copy alone.
+- Startup never spawns `yt-dlp --version` on the main thread: `dep_ops` starts
+  from cheap local checks (is a managed copy present?), and one background
+  `deps::probe(remote)` resolves versions and, when `remote`, looks up the
+  newest release. The network half is gated by
+  `check_dep_updates_on_startup`, separate from the app-update toggle, so
+  package-managed installs (which can't self-update) still get yt-dlp updates.
+  Results arrive as `BackendResult::DependencyProbed` and mirror into
+  `MusicPlayer.dep_ops`, which also caches the managed flag so rendering the
+  Settings row never touches the filesystem.
+- `net.rs` holds the HTTP pieces shared with `app/update/updates/` (agents,
+  `User-Agent`, throttled body reader, SHA-256), so both installers verify
+  downloads with one implementation.
 - `app/dependency_dialog.rs` is the startup "missing dependencies" dialog
   (`Dialog::Dependencies`); the same install/delete actions live in Settings.
 - `app/update/updates/` checks crates.io for the latest 1.x release, downloads the

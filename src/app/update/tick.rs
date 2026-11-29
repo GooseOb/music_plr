@@ -9,6 +9,7 @@ use super::{
 };
 use crate::{
     app::{
+        dependency_dialog::DepStatus,
         pane::{is_main_pane, PaneId},
         Dialog, ViewKind,
     },
@@ -88,10 +89,17 @@ impl MusicPlayer {
     }
 
     fn drain_audio_events(&mut self) {
+        let outdated = self.audio.take_outdated_hint();
         if let Some(err) = self.audio.take_error() {
             // A failed load never reports playing, so drop the spinner here.
             self.track_loading = false;
-            self.notify_error(err);
+            if outdated && !self.yt_dlp_hint_shown {
+                self.yt_dlp_hint_shown = true;
+                warn!("yt-dlp client failure: {err}");
+                self.notify(self.strings.deps_outdated_hint);
+            } else {
+                self.notify_error(err);
+            }
         }
         if let Some(event) = self.audio.take_client_event() {
             self.notify_client_event(event);
@@ -108,6 +116,7 @@ impl MusicPlayer {
         self.duration = s.duration;
         if self.track_loading && s.is_playing {
             self.track_loading = false;
+            self.yt_dlp_hint_shown = false;
         }
     }
 
@@ -410,15 +419,21 @@ impl MusicPlayer {
         match result {
             BackendResult::DependencyProgress(kind, downloaded, total) => {
                 if let Some(op) = self.dep_ops.get_mut(&kind) {
-                    op.progress = (downloaded, total);
+                    op.set_progress(downloaded, total);
                 }
                 Task::none()
             }
             BackendResult::DependencyInstalled(kind, status) => {
+                let installed = status.is_ok();
                 if let Some(op) = self.dep_ops.get_mut(&kind) {
-                    op.installing = false;
-                    op.install_result = Some(status);
-                    op.progress = (0, 0);
+                    op.status = match status {
+                        Ok(()) => DepStatus::Installed,
+                        Err(e) => DepStatus::InstallFailed(e),
+                    };
+                    op.refresh(kind);
+                    if installed {
+                        op.update_available = None;
+                    }
                 }
                 // The startup dialog reads its completion/toast state from the
                 // shared `dep_ops` map rather than keeping its own copies.
@@ -426,8 +441,7 @@ impl MusicPlayer {
                     let any_ok = dialog.selected.iter().any(|k| {
                         self.dep_ops
                             .get(k)
-                            .and_then(|o| o.install_result.as_ref())
-                            .is_some_and(Result::is_ok)
+                            .is_some_and(|o| o.status == DepStatus::Installed)
                     });
                     if dialog.all_resolved(&self.dep_ops) && any_ok {
                         self.notify(self.strings.deps_installed_toast);
@@ -436,9 +450,33 @@ impl MusicPlayer {
                 Task::none()
             }
             BackendResult::DependencyDeleted(kind, status) => {
+                let deleted = status.is_ok();
                 if let Some(op) = self.dep_ops.get_mut(&kind) {
-                    op.deleting = false;
-                    op.delete_result = Some(status);
+                    op.status = match status {
+                        Ok(()) => DepStatus::Idle,
+                        Err(e) => DepStatus::DeleteFailed(e),
+                    };
+                    op.refresh(kind);
+                    if deleted {
+                        op.update_available = None;
+                    }
+                }
+                Task::none()
+            }
+            BackendResult::DependencyProbed { remote, results } => {
+                if remote {
+                    self.dep_probe_in_flight = false;
+                }
+                for (kind, probe) in results {
+                    let Some(op) = self.dep_ops.get_mut(&kind) else {
+                        continue;
+                    };
+                    op.version = probe.version;
+                    match probe.update {
+                        Some(Ok(tag)) => op.update_available = tag,
+                        Some(Err(e)) => debug!("{} update check failed: {e}", kind.name()),
+                        None => {}
+                    }
                 }
                 Task::none()
             }

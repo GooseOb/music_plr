@@ -73,6 +73,22 @@ pub fn format_duration(secs: u32) -> std::borrow::Cow<'static, str> {
     }
 }
 
+/// Numeric dotted-version key (`2026.11.23.232746` → `[2026, 11, 23, 232746]`).
+/// A leading `v` is ignored and non-numeric parts count as `0`, so tags,
+/// `--version` output and release directory names compare with one rule.
+pub fn version_key(version: &str) -> Vec<u64> {
+    version
+        .trim_start_matches('v')
+        .split('.')
+        .map(|part| part.parse().unwrap_or(0))
+        .collect()
+}
+
+/// Whether `latest` is strictly newer than `current`.
+pub fn version_gt(latest: &str, current: &str) -> bool {
+    version_key(latest) > version_key(current)
+}
+
 use std::fmt::Write as _;
 
 /// Percent-encode a string for use in a URL query. Keeps the RFC 3986
@@ -509,6 +525,17 @@ mod tests {
         assert_eq!(format_duration(90).as_ref(), "1:30");
         assert_eq!(format_duration(369).as_ref(), "6:09");
         assert_eq!(format_duration(3600).as_ref(), "60:00");
+    }
+
+    #[test]
+    fn version_compares_numerically() {
+        assert!(version_gt("2026.11.23", "2026.08.19"));
+        assert!(version_gt("2026.11.23.232746", "2026.11.23"));
+        assert!(version_gt("2027.01.01", "2026.12.31"));
+        assert!(version_gt("v1.10.0", "1.9.0"));
+        assert!(!version_gt("2026.08.19", "2026.11.23"));
+        assert!(!version_gt("2026.08.19", "2026.08.19"));
+        assert!(!version_gt("1.7.0", "v1.7.0"));
     }
 
     fn matched(query: &str, text: &str) -> bool {

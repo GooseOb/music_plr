@@ -232,6 +232,13 @@ pub struct MusicPlayer {
     pub window_size: iced::Size,
 
     pub update_status: crate::app::update::UpdateStatus,
+
+    /// Set once per broken-playback streak so the "yt-dlp may be out of date"
+    /// hint doesn't repeat for every failing track.
+    pub yt_dlp_hint_shown: bool,
+    /// A dependency probe (version resolution and release lookup) is in flight,
+    /// guarding against duplicate checks.
+    pub dep_probe_in_flight: bool,
 }
 
 impl Default for MusicPlayer {
@@ -370,8 +377,13 @@ impl MusicPlayer {
             pending_vim_g: None,
             muted_volume: None,
             strings,
-            dep_ops: std::collections::HashMap::new(),
+            dep_ops: crate::deps::DepKind::all()
+                .iter()
+                .map(|&kind| (kind, DepOpState::detected(kind)))
+                .collect(),
             update_status: crate::app::update::UpdateStatus::default(),
+            yt_dlp_hint_shown: false,
+            dep_probe_in_flight: false,
         };
 
         // Linux and macOS need no window handle, so start immediately. Windows
@@ -394,6 +406,7 @@ impl MusicPlayer {
         if player.config.check_updates_on_startup {
             player.check_for_updates();
         }
+        player.start_dep_probe(player.config.check_dep_updates_on_startup);
         player
     }
 

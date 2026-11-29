@@ -13,7 +13,7 @@ use super::styles::{
 };
 use crate::{
     app::{
-        dependency_dialog::DepOpState,
+        dependency_dialog::DepStatus,
         interaction::{CardTarget, HoverTarget, Pressed},
         pane::PaneId,
         ui::{
@@ -460,33 +460,33 @@ pub fn dep_progress_bar(
     .into()
 }
 
-/// Install-phase status (installing / installed / failed) for a dependency,
-/// shared by the startup dialog and the Settings Dependencies section so the
-/// status text can't drift. Returns `None` when there is no install state yet
-/// (e.g. an uninstalled dep, or a dep waiting on delete/base-state text), letting
-/// the caller layer its own branches on top.
-pub fn dep_install_status(
-    op: Option<&DepOpState>,
+/// Live status text for a dependency operation, shared by the startup dialog
+/// and the Settings Dependencies section so the wording can't drift. Returns
+/// `None` for `Idle`, letting the caller layer its own base-state text on top.
+pub fn dep_status_text(
+    status: &DepStatus,
     tr: &Strings,
 ) -> Option<Element<'static, Message, AppTheme>> {
-    let op = op?;
-    if op.installing {
-        let (downloaded, total) = op.progress;
-        return Some(if total > 0 {
-            dep_progress_bar(downloaded, total, tr)
+    match status {
+        DepStatus::Idle => None,
+        DepStatus::Installing { downloaded, total } => Some(if *total > 0 {
+            dep_progress_bar(*downloaded, *total, tr)
         } else {
             text(tr.deps_installing).style(fg_secondary()).into()
-        });
-    }
-    if let Some(res) = op.install_result.as_ref() {
-        return Some(match res {
-            Ok(()) => text(tr.deps_installed).style(fg_accent()).into(),
-            Err(e) => text((tr.deps_failed_detail)(e.as_str()))
+        }),
+        DepStatus::Installed => Some(text(tr.deps_installed).style(fg_accent()).into()),
+        DepStatus::InstallFailed(e) => Some(
+            text((tr.deps_failed_detail)(e))
                 .style(fg_secondary())
                 .into(),
-        });
+        ),
+        DepStatus::Deleting => Some(text(tr.deps_deleting).style(fg_secondary()).into()),
+        DepStatus::DeleteFailed(e) => Some(
+            text((tr.deps_delete_failed_detail)(e))
+                .style(fg_secondary())
+                .into(),
+        ),
     }
-    None
 }
 
 pub fn dialog_button(

@@ -281,7 +281,7 @@ jobs:
 
           `goosemusic` is a self-contained binary. On first launch it checks
           for its external tools and can **download `yt-dlp` for you** — a
-          standalone binary. Just accept the prompt.
+          standalone binary it keeps up to date. Just accept the prompt.
 
           - **`yt-dlp`** — YouTube audio streaming & downloads (auto-downloaded if missing)
           - **D-Bus** session bus (Linux) — MPRIS media-key integration (OS-provided)

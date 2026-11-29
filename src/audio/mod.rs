@@ -42,6 +42,9 @@ pub struct PlayerState {
     pub has_output: bool,
     pub error: Option<String>,
     pub client_event: Option<ClientEvent>,
+    /// The last stream failure looked client/extractor-dependent, so a stale
+    /// yt-dlp is a plausible cause. Consumed once by the tick loop.
+    pub outdated_hint: bool,
 }
 
 enum PlayerCommand {
@@ -88,6 +91,7 @@ impl AudioPlayer {
             has_output: false,
             error: None,
             client_event: None,
+            outdated_hint: false,
         }));
 
         let (cmd_tx, cmd_rx) = mpsc::channel::<PlayerCommand>();
@@ -118,6 +122,10 @@ impl AudioPlayer {
             // without racing: a client-dependent failure then retries once
             // with a fresh race instead of surfacing an error.
             let mut stream_allow_retry: bool = false;
+            // Whether this stream already consumed that retry, so the
+            // "yt-dlp may be out of date" hint only fires after a second,
+            // post-race failure rather than on the first attempt.
+            let mut stream_retried: bool = false;
             // The normalization gain for the currently-streaming track, set
             // when `StreamAndCache` arrives and read by the progressive-decode
             // block below (which runs outside that match arm's scope).
@@ -139,6 +147,7 @@ impl AudioPlayer {
                     writer_alive.take();
                     stream_active = false;
                     stream_allow_retry = false;
+                    stream_retried = false;
                     stream_url = None;
                     playback_file = None;
                     output = None;
@@ -355,13 +364,15 @@ impl AudioPlayer {
                                         .unwrap_or_else(|| {
                                             format!("yt-dlp exited with error ({exit})")
                                         });
+                                let client_failure =
+                                    crate::providers::ytdlp::is_client_failure(&error_msg);
                                 let retry = stream_allow_retry
                                     && stream_url
                                         .as_deref()
                                         .is_some_and(crate::providers::ytdlp::is_youtube_url)
-                                    && crate::providers::ytdlp::is_client_failure(&error_msg);
+                                    && client_failure;
                                 stream_allow_retry = false;
-                                if crate::providers::ytdlp::is_client_failure(&error_msg) {
+                                if client_failure {
                                     crate::providers::ytdlp::forget_client();
                                 }
                                 if retry {
@@ -392,11 +403,17 @@ impl AudioPlayer {
                                             ytdlp = Some(child);
                                             ytdlp_stderr = Some(stderr_buf);
                                             writer_alive = Some(alive);
+                                            stream_retried = true;
                                             continue;
                                         }
                                     }
                                 }
                                 if let Ok(mut st) = state_clone.lock() {
+                                    if stream_retried
+                                        && crate::providers::ytdlp::is_outdated_failure(&error_msg)
+                                    {
+                                        st.outdated_hint = true;
+                                    }
                                     st.error = Some(error_msg);
                                 }
                             }
@@ -603,6 +620,14 @@ impl AudioPlayer {
 
     pub fn take_error(&self) -> Option<String> {
         self.state.lock().ok().and_then(|mut st| st.error.take())
+    }
+
+    /// Take the "yt-dlp may be out of date" signal raised by the last failed
+    /// stream, if any.
+    pub fn take_outdated_hint(&self) -> bool {
+        self.state
+            .lock()
+            .is_ok_and(|mut st| std::mem::take(&mut st.outdated_hint))
     }
 
     pub fn take_client_event(&self) -> Option<ClientEvent> {

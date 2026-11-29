@@ -11,7 +11,7 @@ use crate::{
     app::{
         dependency_dialog::dep_desc,
         ui::{
-            shared_components::{dep_install_status, dialog_button, dialog_button_row},
+            shared_components::{dep_status_text, dialog_button, dialog_button_row},
             styles::{button_style_primary, fg_accent, fg_secondary},
         },
     },
@@ -76,7 +76,7 @@ pub(super) fn view_dependency_dialog<'a>(
         );
 
     let pending = dialog.pending(&player.dep_ops);
-    let installing_any = player.dep_ops.values().any(|o| o.installing);
+    let installing_any = player.dep_ops.values().any(|o| o.status.is_busy());
     let install_btn = dialog_button(tr.deps_install_selected)
         .style(button_style_primary())
         .on_press_maybe(if pending.is_empty() && !installing_any {
@@ -112,26 +112,35 @@ fn dep_checkbox_row<'a>(
     let checked = dialog.selected.contains(&kind);
     let op = player.dep_ops.get(&kind);
 
-    let children = [
-        tr.direction
-            .row(
-                [
-                    checkbox(checked)
-                        .on_toggle(move |_| Message::DepToggle(kind))
-                        .into(),
-                    text(kind.name()).style(fg_accent()).into(),
-                ]
-                .into_iter(),
-            )
-            .spacing(theme::SPACING_SM)
-            .align_y(alignment::Vertical::Center)
-            .into(),
+    let header = tr
+        .direction
+        .row(
+            [
+                checkbox(checked)
+                    .on_toggle(move |_| Message::DepToggle(kind))
+                    .into(),
+                text(kind.name()).style(fg_accent()).into(),
+            ]
+            .into_iter(),
+        )
+        .spacing(theme::SPACING_SM)
+        .align_y(alignment::Vertical::Center);
+
+    let version = op.and_then(|o| o.version.as_deref()).map(|version| {
+        text((tr.deps_version)(version))
+            .style(fg_secondary())
+            .into()
+    });
+
+    let rows = [
+        header.into(),
         text(dep_desc(tr, kind)).style(fg_secondary()).into(),
-    ]
-    .into_iter()
-    .chain(dep_install_status(op, tr));
+    ];
+    let status: Option<Element<'a, Message, AppTheme>> =
+        op.and_then(|o| dep_status_text(&o.status, tr));
+
     tr.direction
-        .column(children)
+        .column(rows.into_iter().chain(version).chain(status))
         .spacing(theme::SPACING_XS)
         .into()
 }

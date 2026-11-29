@@ -25,6 +25,8 @@ pub enum SettingsChange {
     TranslationApiKey(String),
     TranslationModel(String),
     CheckUpdatesOnStartup(bool),
+    /// Whether the app looks for a newer app-managed `yt-dlp` at startup.
+    CheckDepUpdatesOnStartup(bool),
     /// Switch a provider off (or back on) in Settings. Disabled providers are
     /// hidden from every picker, submenu and server-playlist group.
     ProviderEnabled(crate::providers::ProviderId, bool),
@@ -119,6 +121,12 @@ impl MusicPlayer {
                 self.set_config(|c| c.check_updates_on_startup = enabled);
                 if enabled && self.update_status == crate::app::update::UpdateStatus::Unchecked {
                     self.check_for_updates();
+                }
+            }
+            SettingsChange::CheckDepUpdatesOnStartup(enabled) => {
+                self.set_config(|c| c.check_dep_updates_on_startup = enabled);
+                if enabled {
+                    self.start_dep_probe(true);
                 }
             }
             SettingsChange::ProviderEnabled(provider, enabled) => {

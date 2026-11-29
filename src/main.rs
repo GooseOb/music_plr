@@ -19,6 +19,7 @@ mod icons;
 mod load_state;
 mod lyrics;
 mod media_controls;
+mod net;
 mod providers;
 mod theme;
 mod translate;

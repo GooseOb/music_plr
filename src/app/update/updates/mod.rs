@@ -11,15 +11,15 @@
 
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
-use std::{
-    io::Read,
-    process::{Command, Stdio},
-    time::Duration,
-};
+use std::process::{Command, Stdio};
 
 use serde::Deserialize;
 
-use crate::app::{message::BackendResult, MusicPlayer};
+use crate::{
+    app::{message::BackendResult, MusicPlayer},
+    net,
+    util::version_gt,
+};
 
 /// Current app version (from `Cargo.toml` at compile time).
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -142,7 +142,7 @@ fn parse_semver(s: &str) -> Option<(u32, u32, u32)> {
 /// installs — switching majors is a separate, manual decision).
 fn fetch_latest_version() -> Result<String, String> {
     let url = format!("https://crates.io/api/v1/crates/{CRATES_IO_NAME}/versions");
-    let mut resp = agent()
+    let mut resp = net::agent()
         .get(&url)
         .header(
             "User-Agent",
@@ -172,7 +172,7 @@ fn fetch_latest_version() -> Result<String, String> {
 /// expected digest. Rejects anything that isn't 64 hex characters.
 fn parse_sha256_sidecar(body: &str) -> Result<String, String> {
     let hex = body.split_whitespace().next().unwrap_or("").to_lowercase();
-    if hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if net::is_sha256_hex(&hex) {
         Ok(hex)
     } else {
         Err("Release checksum file is invalid".to_string())
@@ -183,9 +183,9 @@ fn parse_sha256_sidecar(body: &str) -> Result<String, String> {
 /// means the release has no binary for this platform.
 fn fetch_expected_sha256(asset_url: &str) -> Result<String, String> {
     let url = format!("{asset_url}.sha256");
-    let mut resp = agent()
+    let resp = net::agent()
         .get(&url)
-        .header("User-Agent", &format!("goosemusic/{APP_VERSION}"))
+        .header("User-Agent", &net::user_agent())
         .call()
         .map_err(|e| match e {
             ureq::Error::StatusCode(404) => {
@@ -196,11 +196,9 @@ fn fetch_expected_sha256(asset_url: &str) -> Result<String, String> {
             }
             _ => format!("Checksum download failed: {e}"),
         })?;
-    let body = resp
-        .body_mut()
-        .read_to_string()
-        .map_err(|e| format!("Checksum download failed: {e}"))?;
-    parse_sha256_sidecar(&body)
+    let body =
+        net::read_body(resp, |_, _| {}).map_err(|e| format!("Checksum download failed: {e}"))?;
+    parse_sha256_sidecar(&String::from_utf8_lossy(&body))
 }
 
 /// Release asset filename for the current compilation target, e.g.
@@ -236,31 +234,6 @@ fn asset_name() -> &'static str {
     {
         "goosemusic-unknown"
     }
-}
-
-/// Returns `true` when `latest` (e.g. `"1.0.2"`) is strictly greater than
-/// `current` (e.g. `"1.0.1"`). The leading `v` on tags is stripped.
-fn version_gt(latest: &str, current: &str) -> bool {
-    let parse = |v: &str| -> Vec<u32> {
-        v.trim_start_matches('v')
-            .split('.')
-            .filter_map(|s| s.parse().ok())
-            .collect()
-    };
-    parse(latest) > parse(current)
-}
-
-/// Shared `ureq` agent with timeouts so a dead GitHub endpoint can't hang a
-/// background thread indefinitely.
-fn agent() -> &'static ureq::Agent {
-    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::config::Config::builder()
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .timeout_global(Some(Duration::from_secs(30)))
-            .build()
-            .new_agent()
-    })
 }
 
 // ── background operations ────────────────────────────────────────────
@@ -355,9 +328,9 @@ fn download_and_staged_apply(
     let expected_sha256 = fetch_expected_sha256(url)?;
 
     // 1. Download the archive.
-    let resp = agent()
+    let resp = net::agent()
         .get(url)
-        .header("User-Agent", &format!("goosemusic/{APP_VERSION}"))
+        .header("User-Agent", &net::user_agent())
         .call()
         .map_err(|e| match e {
             ureq::Error::StatusCode(404) => {
@@ -365,38 +338,10 @@ fn download_and_staged_apply(
             }
             _ => format!("Download request failed: {e}"),
         })?;
-
-    let total = resp
-        .headers()
-        .get("content-length")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.parse::<u64>().ok())
-        .unwrap_or(0);
-
-    let mut body = resp.into_body();
-    let mut reader = body.as_reader();
-    let mut bytes = Vec::new();
-    let mut downloaded: u64 = 0;
-    let mut last_sent: u64 = 0;
-    let step = (total / 50).max(8192);
-    let mut buf = [0u8; 8192];
-    loop {
-        let n = reader
-            .read(&mut buf)
-            .map_err(|e| format!("Download read failed: {e}"))?;
-        if n == 0 {
-            break;
-        }
-        bytes.extend_from_slice(&buf[..n]);
-        downloaded += n as u64;
-        if downloaded - last_sent >= step || downloaded >= total {
-            last_sent = downloaded;
-            progress(downloaded, total);
-        }
-    }
+    let bytes = net::read_body(resp, progress).map_err(|e| format!("Download read failed: {e}"))?;
 
     // 2. Verify SHA-256.
-    let actual = crate::deps::sha256(&bytes);
+    let actual = net::sha256(&bytes);
     if actual != expected_sha256 {
         return Err(format!(
             "Checksum mismatch — expected {expected_sha256}, got {actual}"
@@ -562,14 +507,6 @@ impl MusicPlayer {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn version_gt_orders_bare_versions() {
-        assert!(version_gt("1.3.6", "1.3.5"));
-        assert!(version_gt("1.4.0", "1.3.9"));
-        assert!(!version_gt("1.3.5", "1.3.5"));
-        assert!(!version_gt("1.3.4", "1.3.5"));
-    }
 
     #[test]
     fn crates_response_parses_versions() {
