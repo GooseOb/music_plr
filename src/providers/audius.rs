@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use crate::{
     data::library::LibraryKind,
+    net,
     providers::{
         AlbumMeta, ArtistAlbumCard, ArtistDataKind, ArtistHeader, ArtistPage, CardData, ProviderId,
         RelatedArtistCard, SearchScope, SearchTab,
@@ -21,7 +22,6 @@ use crate::{
 
 const API_BASE: &str = "https://api.audius.co/v1";
 const APP_NAME: &str = "goosemusic";
-const USER_AGENT: &str = "goosemusic/0.1 (https://github.com/GooseOb/music_plr)";
 const BROWSE_LIMIT: usize = 50;
 
 fn get(path: &str, params: &[(&str, String)]) -> Result<Value> {
@@ -29,9 +29,9 @@ fn get(path: &str, params: &[(&str, String)]) -> Result<Value> {
     for (key, value) in params {
         let _ = write!(url, "&{key}={}", crate::util::urlencode(value));
     }
-    let body = super::http_agent()
+    let body = net::agent()
         .get(&url)
-        .header("User-Agent", USER_AGENT)
+        .header("User-Agent", net::user_agent())
         .call()
         .with_context(|| format!("Audius {path} request failed"))?
         .body_mut()
@@ -477,10 +477,12 @@ pub fn home_sections() -> Result<Vec<crate::providers::HomeSection>> {
 pub fn download(track: &Track, download_dir: &std::path::Path) -> Result<String> {
     let id = track.provider_id(ProviderId::Audius).unwrap_or("download");
     let output_path = super::download_file_path(download_dir, id);
-    // A plain (default-config) request, not the shared JSON agent: that agent's
-    // 30-second global timeout aborts long tracks mid-download.
+    // Streaming responses have no overall deadline: a long track must not be
+    // cut off mid-download, but the connect still has to fail fast.
     super::download_to_file(
-        ureq::get(&stream_endpoint(id)).header("User-Agent", USER_AGENT),
+        net::stream_agent()
+            .get(&stream_endpoint(id))
+            .header("User-Agent", net::user_agent()),
         &output_path,
         "Audius",
     )?;

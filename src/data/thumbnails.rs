@@ -1,6 +1,6 @@
 use std::{collections::HashMap, path::PathBuf};
 
-use crate::{providers::ProviderId, util::file_segment};
+use crate::{net, providers::ProviderId, util::file_segment};
 
 fn thumbnails_dir() -> PathBuf {
     super::cache_path("thumbnails")
@@ -25,19 +25,6 @@ fn decode_segment(name: &str) -> Option<String> {
         }
     }
     String::from_utf8(out).ok()
-}
-
-/// Shared `ureq` agent with connect + overall timeouts so a stalled CDN
-/// can't hang a thumbnail thread indefinitely.
-fn http_agent() -> &'static ureq::Agent {
-    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::config::Config::builder()
-            .timeout_connect(Some(std::time::Duration::from_secs(15)))
-            .timeout_global(Some(std::time::Duration::from_secs(15)))
-            .build()
-            .new_agent()
-    })
 }
 
 fn ext_for_bytes(bytes: &[u8]) -> Option<&'static str> {
@@ -112,7 +99,7 @@ pub fn download(provider: ProviderId, id: &str, url: &str) {
     } else {
         url
     };
-    match http_agent().get(url).call() {
+    match net::agent().get(url).call() {
         Ok(resp) => {
             let mut bytes = Vec::new();
             if std::io::copy(&mut resp.into_body().as_reader(), &mut bytes).is_err() {

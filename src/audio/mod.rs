@@ -14,7 +14,7 @@ use std::{
 use rodio::cpal::traits::HostTrait;
 use tracing::{debug, warn};
 
-use crate::providers::ClientEvent;
+use crate::{net, providers::ClientEvent};
 
 mod decoder;
 mod growing;
@@ -768,7 +768,7 @@ fn copy_reader_to_file(
 /// written straight to the cache file; symphonia decodes the growing file
 /// during playback, so there is no transmux step.
 fn spawn_http_stream_to_cache(url: &str, cache_path: &std::path::Path) -> Option<Arc<AtomicBool>> {
-    let Ok(mut resp) = ureq::get(url).call() else {
+    let Ok(mut resp) = net::stream_agent().get(url).call() else {
         warn!("Failed to start HTTP stream: {url}");
         return None;
     };

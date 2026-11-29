@@ -6,6 +6,8 @@
 //! card-host scrollable, like the artist page, so it works in a narrow split
 //! pane and the quick-pick list nests inside it.
 
+use std::borrow::Cow;
+
 use iced::{
     alignment,
     widget::{text, Button, Container, Space},
@@ -51,10 +53,12 @@ pub(super) fn view_home(player: &MusicPlayer, pane: PaneId) -> Element<'_, Messa
     };
     let quick_title = quick_tracks.map(|_| {
         let label = match home.quick_picks_provider {
-            Some(provider) => {
-                crate::providers::home::titled(player.strings, player.strings.quick_picks, provider)
-            }
-            None => player.strings.quick_picks.to_string(),
+            Some(provider) => Cow::Owned(crate::providers::home::titled(
+                player.strings,
+                player.strings.quick_picks,
+                provider,
+            )),
+            None => Cow::Borrowed(player.strings.quick_picks),
         };
         section_title(dir, label)
     });

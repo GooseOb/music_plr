@@ -58,10 +58,11 @@ falls back to a `yt-dlp --dump-json` search window.
   `/tracks/search`; artist/album/playlist cards come from one
   `/full/search/full` response because `/playlists/search` doesn't index albums.
   Every track stores the stable `/tracks/{id}/stream` endpoint, which redirects to
-  a signed CDN URL, so it streams and downloads over plain HTTP — with a plain
-  request rather than the shared JSON agent, whose 30s global timeout aborts long
-  tracks. Artist pages read `/users/{id}` plus `/tracks?sort=plays`, `/albums`,
-  `/playlists`, `/related`; the home row is the weekly `/tracks/trending` chart.
+  a signed CDN URL, so it streams and downloads over plain HTTP through
+  `net::stream_agent` (no overall deadline; the shared JSON agent's 30s timeout
+  aborts long tracks). Artist pages read `/users/{id}` plus `/tracks?sort=plays`,
+  `/albums`, `/playlists`, `/related`; the home row is the weekly
+  `/tracks/trending` chart.
 - Last.fm: hand-rolled `ureq` against `ws.audioscrobbler.com` (no crate covers
   catalog search; ships a bundled app key). Its single `artist` credit line is
   split into one clickable artist per name (comma/`&`/`feat.`/`ft.`/`featuring`)

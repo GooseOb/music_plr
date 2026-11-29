@@ -504,7 +504,7 @@ pub fn check_update(kind: DepKind) -> Result<Option<String>, String> {
 fn latest_tag() -> Result<String> {
     let resp = net::redirect_agent()
         .get(&format!("{YT_DLP_RELEASES}/latest"))
-        .header("User-Agent", &net::user_agent())
+        .header("User-Agent", net::user_agent())
         .call()
         .context("Failed to look up the latest yt-dlp release")?;
     let location = resp
@@ -527,7 +527,7 @@ fn fetch_sums(tag: &str) -> Result<String> {
     let url = format!("{YT_DLP_DOWNLOADS}/{tag}/SHA2-256SUMS");
     let resp = net::agent()
         .get(&url)
-        .header("User-Agent", &net::user_agent())
+        .header("User-Agent", net::user_agent())
         .call()
         .with_context(|| format!("Failed to download {url}"))?;
     let bytes = net::read_body(resp, |_, _| {}).context("Failed to read yt-dlp checksums")?;
@@ -546,9 +546,9 @@ fn parse_sums(body: &str, asset: &str) -> Option<String> {
 
 /// Download `url` into memory, reporting `(downloaded, total)` as it arrives.
 fn download_bytes(url: &str, progress: impl Fn(u64, u64)) -> Result<Vec<u8>> {
-    let resp = net::agent()
+    let resp = net::download_agent()
         .get(url)
-        .header("User-Agent", &net::user_agent())
+        .header("User-Agent", net::user_agent())
         .call()
         .with_context(|| format!("Failed to download {url}"))?;
     net::read_body(resp, progress).context("Failed to read yt-dlp download")

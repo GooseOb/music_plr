@@ -8,22 +8,19 @@
 
 use std::{
     collections::HashSet,
-    sync::{
-        atomic::{AtomicUsize, Ordering},
-        OnceLock,
-    },
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    sync::atomic::{AtomicUsize, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 use crate::{
     data::{
         custom_providers::{self, CustomProvider, CustomProviderKind},
         s3_playlists::{self, S3PlaylistEntry},
     },
+    net,
     providers::{AlbumMeta, PlaylistWrite, ProviderId, ServerPlaylist},
     types::Track,
 };
@@ -146,38 +143,21 @@ struct PlaylistFile {
     tracks: Vec<Track>,
 }
 
-fn sha256(data: &[u8]) -> [u8; 32] {
-    let digest = Sha256::digest(data);
-    let mut out = [0u8; 32];
-    out.copy_from_slice(&digest);
-    out
-}
-
-fn hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
-}
-
 fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
     let mut block = [0u8; 64];
     if key.len() > 64 {
-        block[..32].copy_from_slice(&sha256(key));
+        block[..32].copy_from_slice(&net::sha256_bytes(key));
     } else {
         block[..key.len()].copy_from_slice(key);
     }
     let mut inner = Vec::with_capacity(64 + data.len());
     inner.extend(block.iter().map(|byte| byte ^ 0x36));
     inner.extend_from_slice(data);
-    let inner = sha256(&inner);
+    let inner = net::sha256_bytes(&inner);
     let mut outer = Vec::with_capacity(64 + inner.len());
     outer.extend(block.iter().map(|byte| byte ^ 0x5c));
     outer.extend_from_slice(&inner);
-    sha256(&outer)
+    net::sha256_bytes(&outer)
 }
 
 fn signing_key(secret: &str, date: &str, region: &str, service: &str) -> [u8; 32] {
@@ -276,7 +256,7 @@ fn signed_request(
         return (url, Vec::new());
     }
 
-    let payload_hash = hex(&sha256(payload.unwrap_or(&[])));
+    let payload_hash = net::sha256(payload.unwrap_or(&[]));
     let (amz_date, date) = amz_datetime(now_secs());
     let scope = format_args!("{date}/{}/s3/aws4_request", config.region);
     let canonical_headers =
@@ -287,10 +267,10 @@ fn signed_request(
     );
     let string_to_sign = format!(
         "AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{}",
-        hex(&sha256(canonical_request.as_bytes()))
+        net::sha256(canonical_request.as_bytes())
     );
     let key = signing_key(&config.secret_key, &date, &config.region, "s3");
-    let signature = hex(&hmac_sha256(&key, string_to_sign.as_bytes()));
+    let signature = net::hex(&hmac_sha256(&key, string_to_sign.as_bytes()));
     let authorization = format!(
         "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed_headers}, Signature={signature}",
         config.access_key
@@ -303,17 +283,6 @@ fn signed_request(
             ("Authorization".into(), authorization),
         ],
     )
-}
-
-fn agent() -> &'static ureq::Agent {
-    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::config::Config::builder()
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .timeout_global(Some(Duration::from_mins(1)))
-            .build()
-            .new_agent()
-    })
 }
 
 fn apply_headers<B>(
@@ -339,7 +308,7 @@ fn map_error(error: ureq::Error) -> anyhow::Error {
 
 fn get_object(config: &S3Config, key: &str) -> Result<(Vec<u8>, String)> {
     let (url, headers) = signed_request(config, "GET", Some(key), &[], None);
-    let response = apply_headers(agent().get(&url), &headers)
+    let response = apply_headers(net::download_agent().get(&url), &headers)
         .call()
         .map_err(map_error)
         .with_context(|| format!("failed to read {key}"))?;
@@ -363,7 +332,7 @@ fn put_object(
     if let Some((name, value)) = precondition {
         all.push((name.to_string(), value.to_string()));
     }
-    let response = apply_headers(agent().put(&url), &all)
+    let response = apply_headers(net::download_agent().put(&url), &all)
         .send(body)
         .map_err(map_error)
         .with_context(|| format!("failed to write {key}"))?;
@@ -372,7 +341,7 @@ fn put_object(
 
 fn delete_object(config: &S3Config, key: &str) -> Result<()> {
     let (url, headers) = signed_request(config, "DELETE", Some(key), &[], None);
-    apply_headers(agent().delete(&url), &headers)
+    apply_headers(net::download_agent().delete(&url), &headers)
         .call()
         .map_err(map_error)
         .with_context(|| format!("failed to delete {key}"))?;
@@ -470,7 +439,7 @@ fn list_objects(config: &S3Config, prefix: &str) -> Result<Vec<ObjectEntry>> {
             query.push(("continuation-token", token.clone()));
         }
         let (url, headers) = signed_request(config, "GET", None, &query, None);
-        let response = apply_headers(agent().get(&url), &headers)
+        let response = apply_headers(net::download_agent().get(&url), &headers)
             .call()
             .map_err(map_error)
             .context("failed to list bucket")?;
@@ -882,7 +851,7 @@ pub fn test_connection(provider: &CustomProvider) -> Result<String> {
     let config = S3Config::from_custom(provider)?;
     let query: Vec<(&str, String)> = vec![("list-type", "2".into()), ("max-keys", "1".into())];
     let (url, headers) = signed_request(&config, "GET", None, &query, None);
-    apply_headers(agent().get(&url), &headers)
+    apply_headers(net::download_agent().get(&url), &headers)
         .call()
         .map_err(map_error)?;
     Ok(format!(
@@ -917,19 +886,11 @@ mod tests {
     #[test]
     fn hmac_matches_known_vector() {
         assert_eq!(
-            hex(&hmac_sha256(
+            net::hex(&hmac_sha256(
                 b"key",
                 b"The quick brown fox jumps over the lazy dog"
             )),
             "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8"
-        );
-    }
-
-    #[test]
-    fn sha256_matches_known_vector() {
-        assert_eq!(
-            hex(&sha256(b"abc")),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
     }
 

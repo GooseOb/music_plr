@@ -1,42 +1,88 @@
-//! Shared HTTP plumbing for the app updater and the dependency installer.
+//! Shared HTTP plumbing: the app's `ureq` agents, `User-Agent`, body helpers
+//! and digest functions.
 //!
-//! Both download a release asset from GitHub and verify it against a published
-//! SHA-256, so the agents, the `User-Agent`, the throttled body reader and the
-//! digest helper live here instead of once per caller.
+//! Every module that talks to a server goes through here, so connect/overall
+//! timeouts, redirect handling and identification are defined once instead of
+//! once per backend. The agents differ only in their deadline and options;
+//! callers pick the profile that matches how long the response may take.
 
-use std::{io::Read, time::Duration};
+use std::{io::Read, sync::OnceLock, time::Duration};
 
-/// Agent for release lookups and asset downloads. The global timeout covers a
-/// whole call including the body, so it has to fit a multi-megabyte binary on
-/// a slow link.
+/// Connect timeout for every agent: a dead host fails fast instead of parking
+/// a background thread.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// `User-Agent` identifying the app; several APIs reject requests without one.
+/// `concat!` folds it into a string literal at compile time, so sending it
+/// never allocates.
+pub fn user_agent() -> &'static str {
+    concat!(
+        "goosemusic/",
+        env!("CARGO_PKG_VERSION"),
+        " (",
+        env!("CARGO_PKG_REPOSITORY"),
+        ")"
+    )
+}
+
+fn build(global: Option<Duration>, max_redirects: u32, status_as_error: bool) -> ureq::Agent {
+    ureq::config::Config::builder()
+        .timeout_connect(Some(CONNECT_TIMEOUT))
+        .timeout_global(global)
+        .max_redirects(max_redirects)
+        .http_status_as_error(status_as_error)
+        .build()
+        .new_agent()
+}
+
+/// Agent for API calls and small metadata fetches: providers, lyrics,
+/// thumbnails, checksums and version lookups.
 pub fn agent() -> &'static ureq::Agent {
-    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::config::Config::builder()
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .timeout_global(Some(Duration::from_mins(1)))
-            .build()
-            .new_agent()
-    })
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT.get_or_init(|| build(Some(Duration::from_secs(30)), 10, true))
 }
 
-/// Like [`agent`], but never follows redirects so a `releases/latest` lookup
-/// can read the `Location` header instead of downloading the tag page.
+/// Agent for release lookups and asset/object downloads, where a whole binary
+/// or S3 object may legitimately take longer than an API call.
+pub fn download_agent() -> &'static ureq::Agent {
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT.get_or_init(|| build(Some(Duration::from_mins(1)), 10, true))
+}
+
+/// Like [`download_agent`], but never follows redirects so a `releases/latest`
+/// lookup can read the `Location` header instead of downloading the tag page.
 pub fn redirect_agent() -> &'static ureq::Agent {
-    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::config::Config::builder()
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .timeout_global(Some(Duration::from_mins(1)))
-            .max_redirects(0)
-            .build()
-            .new_agent()
-    })
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT.get_or_init(|| build(Some(Duration::from_mins(1)), 0, true))
 }
 
-/// `User-Agent` identifying the app; GitHub rejects requests without one.
-pub fn user_agent() -> String {
-    format!("goosemusic/{}", env!("CARGO_PKG_VERSION"))
+/// Agent for whole-track streaming: the connect must fail fast, but there is no
+/// overall deadline because the body is read while the track plays.
+pub fn stream_agent() -> &'static ureq::Agent {
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT.get_or_init(|| build(None, 10, true))
+}
+
+/// Agent for chat completions: generous timeout, and non-2xx statuses arrive as
+/// `Ok` so the server's error body can be surfaced instead of a bare code.
+pub fn translation_agent() -> &'static ureq::Agent {
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT.get_or_init(|| build(Some(Duration::from_mins(3)), 10, false))
+}
+
+/// GET `url` with the app `User-Agent` and `Accept`, treating a `404` as "no
+/// record" (`Ok(None)`).
+pub fn get_body(url: &str, accept: &str) -> Result<Option<ureq::Body>, ureq::Error> {
+    match agent()
+        .get(url)
+        .header("Accept", accept)
+        .header("User-Agent", user_agent())
+        .call()
+    {
+        Ok(response) => Ok(Some(response.into_body())),
+        Err(ureq::Error::StatusCode(404)) => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 /// A `Read` adapter that reports download progress (bytes fetched / total)
@@ -98,22 +144,32 @@ pub fn is_sha256_hex(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-/// SHA-256 hex digest, used to verify downloads.
-pub fn sha256(data: &[u8]) -> String {
-    use std::fmt::Write as _;
-
+/// Raw SHA-256 digest, for callers that sign or compare bytes.
+pub fn sha256_bytes(data: &[u8]) -> [u8; 32] {
     use sha2::{Digest, Sha256};
 
-    let mut out = String::with_capacity(64);
-    for b in Sha256::digest(data) {
-        let _ = write!(out, "{b:02x}");
+    Sha256::digest(data).into()
+}
+
+/// Lowercase hex encoding of `bytes`.
+pub fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(out, "{byte:02x}");
     }
     out
 }
 
+/// Lowercase hex SHA-256 digest, used to verify downloads.
+pub fn sha256(data: &[u8]) -> String {
+    hex(&sha256_bytes(data))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::sha256;
+    use super::{hex, sha256};
 
     #[test]
     fn sha256_known_vectors() {
@@ -129,5 +185,10 @@ mod tests {
             sha256(b"The quick brown fox jumps over the lazy dog"),
             "d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
         );
+    }
+
+    #[test]
+    fn hex_encodes_lowercase() {
+        assert_eq!(hex(&[0x00, 0x0f, 0xff]), "000fff");
     }
 }

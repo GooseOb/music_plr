@@ -7,6 +7,8 @@
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
+use crate::net;
+
 pub const DEFAULT_BASE_URL: &str = "http://localhost:11434/v1";
 pub const DEFAULT_MODEL: &str = "llama3.1";
 
@@ -63,10 +65,9 @@ pub fn completions_url(base_url: &str) -> String {
 /// Empty ids are dropped; transport and HTTP errors carry the full context.
 pub fn list_models(base_url: &str, api_key: &str) -> Result<Vec<String>> {
     let url = format!("{}/models", base_url.trim_end_matches('/'));
-    let mut req = agent().get(&url).header(
-        "User-Agent",
-        "goosemusic/0.1 (https://github.com/gooseob/music_plr)",
-    );
+    let mut req = net::translation_agent()
+        .get(&url)
+        .header("User-Agent", net::user_agent());
     if !api_key.trim().is_empty() {
         req = req.header("Authorization", &format!("Bearer {}", api_key.trim()));
     }
@@ -121,13 +122,10 @@ pub fn translate(
 ) -> Result<String> {
     let url = completions_url(base_url);
     let body = request_body(model, prompt, language, lyrics);
-    let mut req = agent()
+    let mut req = net::translation_agent()
         .post(&url)
         .header("Content-Type", "application/json")
-        .header(
-            "User-Agent",
-            "goosemusic/0.1 (https://github.com/gooseob/music_plr)",
-        );
+        .header("User-Agent", net::user_agent());
     if !api_key.trim().is_empty() {
         req = req.header("Authorization", &format!("Bearer {}", api_key.trim()));
     }
@@ -149,21 +147,6 @@ pub fn translate(
         .filter(|s| !s.is_empty())
         .context("translation response contained no text")?;
     Ok(content)
-}
-
-fn agent() -> &'static ureq::Agent {
-    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::config::Config::builder()
-            .timeout_connect(Some(std::time::Duration::from_secs(15)))
-            .timeout_global(Some(std::time::Duration::from_mins(3)))
-            // Non-2xx statuses arrive as `Ok` so the server's error body
-            // (e.g. Ollama's "model not found, try pulling it first") can be
-            // surfaced instead of a bare status code.
-            .http_status_as_error(false)
-            .build()
-            .new_agent()
-    })
 }
 
 /// Build the error for a non-2xx translation response, quoting the server's

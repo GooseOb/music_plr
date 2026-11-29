@@ -158,9 +158,12 @@ after the window opens).
   Results arrive as `BackendResult::DependencyProbed` and mirror into
   `MusicPlayer.dep_ops`, which also caches the managed flag so rendering the
   Settings row never touches the filesystem.
-- `net.rs` holds the HTTP pieces shared with `app/update/updates/` (agents,
-  `User-Agent`, throttled body reader, SHA-256), so both installers verify
-  downloads with one implementation.
+- `net.rs` is the only place that builds `ureq` agents: a shared 15s connect
+  timeout plus profiles for API calls (30s), downloads (60s), no-redirect release
+  lookups, whole-track streaming (no overall deadline) and chat completions
+  (3min, non-2xx returned as `Ok`). It also owns the `User-Agent`, the throttled
+  body reader and SHA-256, so providers, lyrics, thumbnails and both installers
+  verify and identify themselves the same way.
 - `app/dependency_dialog.rs` is the startup "missing dependencies" dialog
   (`Dialog::Dependencies`); the same install/delete actions live in Settings.
 - `app/update/updates/` checks crates.io for the latest 1.x release, downloads the

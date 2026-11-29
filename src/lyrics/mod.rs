@@ -8,6 +8,8 @@ mod lyrics_ovh;
 mod matcher;
 mod netease;
 
+use std::borrow::Cow;
+
 use lrc::{format_timestamp, parse_lrc_line};
 
 #[derive(
@@ -153,9 +155,10 @@ impl TranslatedLyrics {
 }
 
 /// Display name for an ISO 639 language code; unknown codes fall back to
-/// the uppercased code itself.
-pub fn language_name(code: &str) -> String {
-    match code {
+/// the uppercased code itself. Known names are borrowed, so rendering a tab
+/// row does not allocate.
+pub fn language_name(code: &str) -> Cow<'static, str> {
+    let name = match code {
         "af" => "Afrikaans",
         "am" => "Amharic",
         "ar" => "Arabic",
@@ -233,9 +236,9 @@ pub fn language_name(code: &str) -> String {
         "yo" => "Yoruba",
         "zh" => "Chinese",
         "zu" => "Zulu",
-        _ => return code.to_ascii_uppercase(),
-    }
-    .to_string()
+        _ => return Cow::Owned(code.to_ascii_uppercase()),
+    };
+    Cow::Borrowed(name)
 }
 
 impl Lyrics {

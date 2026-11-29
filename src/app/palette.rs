@@ -5,6 +5,8 @@
 //! and the add-to-playlist picker (`PaletteMode::AddToPlaylist`); both narrow
 //! the list to playlists, and the latter hands the chosen one to the caller.
 
+use std::borrow::Cow;
+
 use super::{
     command::{CommandId, COMMANDS},
     pane::PaneId,
@@ -142,10 +144,10 @@ impl PaletteItem {
 #[derive(Debug, Clone)]
 pub struct PaletteRow {
     pub item: PaletteItem,
-    pub label: String,
+    pub label: Cow<'static, str>,
     /// Trailing hint: the key chord for commands, the provider for saved
     /// library entries, the track count for playlists.
-    pub detail: Option<String>,
+    pub detail: Option<Cow<'static, str>>,
     pub group: PaletteGroup,
 }
 
@@ -164,8 +166,8 @@ impl Palette {
                 if needle.matches(label) || needle.matches(command.keywords) {
                     rows.push(PaletteRow {
                         item: PaletteItem::Command(command.id),
-                        label: label.to_string(),
-                        detail: Some(command.keys.to_string()).filter(|k| !k.is_empty()),
+                        label: Cow::Borrowed(label),
+                        detail: (!command.keys.is_empty()).then_some(Cow::Borrowed(command.keys)),
                         group: PaletteGroup::Commands,
                     });
                 }
@@ -175,7 +177,7 @@ impl Palette {
                 if needle.matches(label) || needle.matches(view.keywords()) {
                     rows.push(PaletteRow {
                         item: PaletteItem::View(view),
-                        label: label.to_string(),
+                        label: Cow::Borrowed(label),
                         detail: None,
                         group: PaletteGroup::Views,
                     });
@@ -200,8 +202,8 @@ impl Palette {
                 if needle.matches(&item.title) {
                     rows.push(PaletteRow {
                         item: PaletteItem::Library(index),
-                        label: item.title.clone(),
-                        detail: Some(strings.provider(item.provider).into_owned()),
+                        label: Cow::Owned(item.title.clone()),
+                        detail: Some(strings.provider(item.provider)),
                         group: PaletteGroup::Library,
                     });
                 }
@@ -212,8 +214,8 @@ impl Palette {
             if needle.matches(&playlist.name) {
                 rows.push(PaletteRow {
                     item: PaletteItem::Playlist(index),
-                    label: playlist.name.clone(),
-                    detail: Some(playlist.tracks.len().to_string()),
+                    label: Cow::Owned(playlist.name.clone()),
+                    detail: Some(Cow::Owned(playlist.tracks.len().to_string())),
                     group: PaletteGroup::Playlists,
                 });
             }
@@ -223,12 +225,12 @@ impl Palette {
             if needle.matches(&entry.name) {
                 rows.push(PaletteRow {
                     item: PaletteItem::ServerPlaylist(index),
-                    label: entry.name.clone(),
-                    detail: Some(format!(
+                    label: Cow::Owned(entry.name.clone()),
+                    detail: Some(Cow::Owned(format!(
                         "{} \u{00b7} {}",
                         entry.track_count,
                         strings.provider(provider)
-                    )),
+                    ))),
                     group: PaletteGroup::Playlists,
                 });
             }

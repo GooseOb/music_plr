@@ -27,12 +27,9 @@ fn get(method: &str, params: &[(&str, &str)]) -> Result<serde_json::Value> {
     for (k, v) in params {
         let _ = write!(url, "&{k}={}", crate::util::urlencode(v));
     }
-    let mut body = super::http_agent()
+    let mut body = crate::net::agent()
         .get(&url)
-        .header(
-            "User-Agent",
-            "goosemusic/0.1 (https://github.com/gooseob/music_plr)",
-        )
+        .header("User-Agent", crate::net::user_agent())
         .call()
         .with_context(|| format!("Last.fm {method} request failed"))?
         .body_mut()

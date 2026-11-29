@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use iced::{
     alignment,
     widget::{
@@ -236,7 +238,7 @@ fn view_translation_row<'a>(
     let selected = lyrics_state.selected_translation.as_deref();
     let loading = lyrics_state.loading_translation.as_deref();
     let original = (
-        player.strings.lyrics_original.to_string(),
+        Cow::Borrowed(player.strings.lyrics_original),
         selected.is_none(),
         Some(Message::SelectLyricsTranslation(pane, None)),
     );
@@ -304,26 +306,26 @@ fn view_bottom_controls<'a>(
             .into_iter()
             .map(|provider| {
                 (
-                    provider.name().to_string(),
+                    Cow::Borrowed(provider.name()),
                     selected_custom.is_none() && provider == selected_provider,
                     Some(Message::SelectLyricsProvider(pane, provider)),
                 )
             })
             .chain(lyrics_state.custom_names.iter().map(|name| {
                 (
-                    name.clone(),
+                    Cow::Owned(name.clone()),
                     selected_custom == Some(name.as_str()),
                     Some(Message::SelectCustomLyrics(pane, name.clone())),
                 )
             }))
             .chain([
                 (
-                    player.strings.translate_with_ai.to_string(),
+                    Cow::Borrowed(player.strings.translate_with_ai),
                     false,
                     Some(Message::OpenTranslateDialog(pane)),
                 ),
                 (
-                    player.strings.add_custom.to_string(),
+                    Cow::Borrowed(player.strings.add_custom),
                     false,
                     Some(Message::StartCustomLyricsEdit(pane)),
                 ),

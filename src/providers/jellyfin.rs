@@ -20,9 +20,10 @@ use crate::{
         },
         library::LibraryKind,
     },
+    net,
     providers::{
-        download_file_path, http_agent, AlbumMeta, ArtistAlbumCard, ArtistDataKind, ArtistHeader,
-        ArtistPage, CardData, PlaylistWrite, ProviderId, RelatedArtistCard, SearchScope, SearchTab,
+        download_file_path, AlbumMeta, ArtistAlbumCard, ArtistDataKind, ArtistHeader, ArtistPage,
+        CardData, PlaylistWrite, ProviderId, RelatedArtistCard, SearchScope, SearchTab,
         ServerPlaylist,
     },
     types::{Track, TrackAlbum},
@@ -155,7 +156,7 @@ fn token_header(session: &Session) -> String {
 fn authenticate(config: &CustomProvider) -> Result<Session> {
     let http = config.http().context("not an HTTP provider")?;
     let url = format!("{}/Users/AuthenticateByName", base_url(config));
-    let mut response = http_agent()
+    let mut response = net::agent()
         .post(&url)
         .header("Authorization", &auth_header())
         .header("Content-Type", "application/json")
@@ -213,7 +214,7 @@ fn get_json<T: serde::de::DeserializeOwned>(
     path: &str,
 ) -> Result<T> {
     let url = format!("{}{path}", base_url(config));
-    let mut response = http_agent()
+    let mut response = net::agent()
         .get(&url)
         .header("Authorization", &token_header(session))
         .header("Accept", "application/json")
@@ -231,7 +232,7 @@ fn post_json<T: serde::de::DeserializeOwned>(
     path: &str,
 ) -> Result<T> {
     let url = format!("{}{path}", base_url(config));
-    let mut response = http_agent()
+    let mut response = net::agent()
         .post(&url)
         .header("Authorization", &token_header(session))
         .header("Accept", "application/json")
@@ -245,7 +246,7 @@ fn post_json<T: serde::de::DeserializeOwned>(
 
 fn post_empty(config: &CustomProvider, session: &Session, path: &str) -> Result<()> {
     let url = format!("{}{path}", base_url(config));
-    http_agent()
+    net::agent()
         .post(&url)
         .header("Authorization", &token_header(session))
         .send_empty()
@@ -255,7 +256,7 @@ fn post_empty(config: &CustomProvider, session: &Session, path: &str) -> Result<
 
 fn delete_resource(config: &CustomProvider, session: &Session, path: &str) -> Result<()> {
     let url = format!("{}{path}", base_url(config));
-    http_agent()
+    net::agent()
         .delete(&url)
         .header("Authorization", &token_header(session))
         .call()
@@ -1070,7 +1071,7 @@ pub fn rename_playlist(provider: ProviderId, playlist_id: &str, name: &str) -> R
         serde_json::Value::String(name.to_string()),
     );
     let url = format!("{}/Items/{}", base_url(&config), urlencode(playlist_id));
-    http_agent()
+    net::agent()
         .post(&url)
         .header("Authorization", &token_header(&session))
         .header("Content-Type", "application/json")
@@ -1184,7 +1185,7 @@ pub fn download(
         .context("Jellyfin track has no server id")?;
     let url = download_url(&config, &session, id);
     let output_path = download_file_path(download_dir, id);
-    super::download_to_file(ureq::get(&url), &output_path, "Jellyfin")?;
+    super::download_to_file(net::stream_agent().get(&url), &output_path, "Jellyfin")?;
     Ok(output_path.to_string_lossy().into_owned())
 }
 
@@ -1342,7 +1343,7 @@ pub fn test_connection(server_url: &str, username: &str, password: &str) -> Resu
     };
     authenticate(&config)?;
     let url = format!("{}/System/Info/Public", base_url(&config));
-    let mut response = http_agent()
+    let mut response = net::agent()
         .get(&url)
         .call()
         .with_context(|| format!("request to {url} failed"))?;

@@ -3,6 +3,8 @@
 //! picker, and `PaletteMode::AddToPlaylist` narrows to the add-to-playlist
 //! picker.
 
+use std::borrow::Cow;
+
 use iced::{
     alignment,
     widget::{container, scrollable, text, text_input, Column, Container, MouseArea},
@@ -79,9 +81,9 @@ pub(super) fn view_palette<'a>(
     let title = match &palette.mode {
         PaletteMode::AddToPlaylist(add) => {
             let title = if add.indices.len() > 1 {
-                (strings.ctx_add_to_playlist_n)(add.indices.len())
+                Cow::Owned((strings.ctx_add_to_playlist_n)(add.indices.len()))
             } else {
-                strings.ctx_add_to_playlist.to_string()
+                Cow::Borrowed(strings.ctx_add_to_playlist)
             };
             Some(text(title).size(theme::TEXT_SIZE_LG).into())
         }

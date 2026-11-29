@@ -133,18 +133,6 @@ pub(crate) fn run_command_with_timeout(cmd: &mut Command, timeout: Duration) -> 
     run_command_with_stdin_and_timeout(cmd, None, timeout)
 }
 
-/// Shared HTTP agent for keyless JSON providers (Last.fm, Bandcamp).
-pub(crate) fn http_agent() -> &'static ureq::Agent {
-    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::config::Config::builder()
-            .timeout_connect(Some(std::time::Duration::from_secs(15)))
-            .timeout_global(Some(std::time::Duration::from_secs(30)))
-            .build()
-            .new_agent()
-    })
-}
-
 /// Shared multi-thread tokio runtime for async provider backends
 /// (`rsoundcloud`, `bandcamp`, `opensubsonic`, innertube-rs). One runtime for
 /// all providers instead of one per provider.

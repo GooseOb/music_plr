@@ -401,13 +401,16 @@ fn custom_providers_section(player: &MusicPlayer) -> Element<'_, Message, AppThe
         .then(|| text(tr.custom_provider_none).style(fg_secondary()).into())
         .into_iter()
         .chain(player.custom_providers.providers.iter().map(|provider| {
-            let location = provider.location().to_string();
             let info = dir
                 .column([
                     text(&provider.name).style(fg_accent()).into(),
-                    text(format!("{} · {location}", provider.kind().label()))
-                        .style(fg_secondary())
-                        .into(),
+                    text(format!(
+                        "{} · {}",
+                        provider.kind().label(),
+                        provider.location()
+                    ))
+                    .style(fg_secondary())
+                    .into(),
                 ])
                 .spacing(theme::SPACING_2XS)
                 .width(Length::Fill);

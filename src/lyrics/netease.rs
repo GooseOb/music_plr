@@ -10,10 +10,10 @@ use anyhow::{Context, Result};
 use serde::Deserialize;
 
 use super::{
-    http::{agent, USER_AGENT},
-    lrc::parse_lrc,
-    matcher, plain_of, LyricLine, Lyrics, LyricsProvider, LyricsRequest, TranslatedLyrics,
+    lrc::parse_lrc, matcher, plain_of, LyricLine, Lyrics, LyricsProvider, LyricsRequest,
+    TranslatedLyrics,
 };
+use crate::net;
 
 const BASE: &str = "https://music.163.com/api";
 const WEB_REFERER: &str = "https://music.163.com/";
@@ -87,9 +87,9 @@ fn post_json<T: serde::de::DeserializeOwned>(
     what: &str,
 ) -> Result<T> {
     let url = format!("{BASE}/{path}");
-    let mut response = agent()
+    let mut response = net::agent()
         .post(&url)
-        .header("User-Agent", USER_AGENT)
+        .header("User-Agent", net::user_agent())
         .header("Referer", WEB_REFERER)
         .send_form(form.iter().map(|(key, value)| (*key, value.as_str())))
         .with_context(|| format!("{what} request failed"))?;

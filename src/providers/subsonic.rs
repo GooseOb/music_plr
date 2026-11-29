@@ -622,7 +622,11 @@ pub fn download(
         .map(|url| url.to_string())
         .context("Subsonic track has no stream URL")?;
     let output_path = download_file_path(download_dir, id);
-    super::download_to_file(ureq::get(&url), &output_path, "Subsonic")?;
+    super::download_to_file(
+        crate::net::stream_agent().get(&url),
+        &output_path,
+        "Subsonic",
+    )?;
     Ok(output_path.to_string_lossy().into_owned())
 }
 

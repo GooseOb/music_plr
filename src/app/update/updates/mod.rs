@@ -144,10 +144,7 @@ fn fetch_latest_version() -> Result<String, String> {
     let url = format!("https://crates.io/api/v1/crates/{CRATES_IO_NAME}/versions");
     let mut resp = net::agent()
         .get(&url)
-        .header(
-            "User-Agent",
-            &format!("goosemusic/{APP_VERSION} (https://github.com/{GITHUB_REPO})"),
-        )
+        .header("User-Agent", net::user_agent())
         .call()
         .map_err(|e| format!("Version check request failed: {e}"))?;
     let parsed: CratesIoVersionsResponse = resp
@@ -185,7 +182,7 @@ fn fetch_expected_sha256(asset_url: &str) -> Result<String, String> {
     let url = format!("{asset_url}.sha256");
     let resp = net::agent()
         .get(&url)
-        .header("User-Agent", &net::user_agent())
+        .header("User-Agent", net::user_agent())
         .call()
         .map_err(|e| match e {
             ureq::Error::StatusCode(404) => {
@@ -328,9 +325,9 @@ fn download_and_staged_apply(
     let expected_sha256 = fetch_expected_sha256(url)?;
 
     // 1. Download the archive.
-    let resp = net::agent()
+    let resp = net::download_agent()
         .get(url)
-        .header("User-Agent", &net::user_agent())
+        .header("User-Agent", net::user_agent())
         .call()
         .map_err(|e| match e {
             ureq::Error::StatusCode(404) => {

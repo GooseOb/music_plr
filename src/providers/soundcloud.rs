@@ -24,6 +24,7 @@ use rsoundcloud::{
 use super::ytdlp;
 use crate::{
     data::library::LibraryKind,
+    net,
     providers::{ArtistHeader, CardData, ProviderId, SearchScope, SearchTab},
     types::Track,
 };
@@ -148,9 +149,9 @@ fn trending_tracks(limit: usize) -> Result<Vec<Track>> {
     let url = format!(
         "https://api-v2.soundcloud.com/charts?kind=trending&genre=soundcloud:genres:all-music&client_id={client_id}&limit={limit}&offset=0"
     );
-    let body = super::http_agent()
+    let body = net::agent()
         .get(&url)
-        .header("User-Agent", "goosemusic/0.1")
+        .header("User-Agent", net::user_agent())
         .call()
         .context("SoundCloud charts request failed")?
         .body_mut()

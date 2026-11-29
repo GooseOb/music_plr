@@ -47,7 +47,7 @@ pub fn search_history_list_id(pane: PaneId) -> Id {
     Id::from(format!("search_history_list:{pane}"))
 }
 
-fn scope_label(scope: crate::providers::SearchScope, player: &MusicPlayer) -> &str {
+fn scope_label(scope: crate::providers::SearchScope, player: &MusicPlayer) -> &'static str {
     let tr = player.strings;
     match scope {
         crate::providers::SearchScope::Songs => tr.scope_songs,
@@ -116,7 +116,7 @@ pub(super) fn view_search_bar(
         scope_tab_row_h_scroll(pane_state.search_provider.supported_scopes().iter().map(
             |&scope| {
                 (
-                    scope_label(scope, player).to_string(),
+                    scope_label(scope, player),
                     pane_state.search_scope == scope,
                     Some(Message::SearchScopeChanged(pane, scope)),
                 )

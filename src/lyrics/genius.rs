@@ -9,11 +9,11 @@ use std::{
     fmt::Write as _,
 };
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde::Deserialize;
 
 use super::{
-    http::{agent, USER_AGENT},
+    http::{get_json_opt, get_text_opt},
     matcher, plain_of, LyricLine, Lyrics, LyricsProvider, LyricsRequest, TranslatedLyrics,
 };
 use crate::util::urlencode;
@@ -30,7 +30,7 @@ pub(super) fn fetch(req: &LyricsRequest) -> Result<Option<Lyrics>> {
         "{GENIUS_BASE}/search/multi?per_page=5&q={}",
         urlencode(query)
     );
-    let Some(search) = get_json::<GeniusSearchResponse>(&url, "Genius")? else {
+    let Some(search) = get_json_opt::<GeniusSearchResponse>(&url, "Genius")? else {
         return Ok(None);
     };
     let songs = search
@@ -47,7 +47,7 @@ pub(super) fn fetch(req: &LyricsRequest) -> Result<Option<Lyrics>> {
         return Ok(None);
     };
 
-    let Some(html) = get_html(&hit.url, "Genius")? else {
+    let Some(html) = get_text_opt(&hit.url, "Genius")? else {
         return Ok(None);
     };
     let mut lines = scrape_lyrics(&html);
@@ -89,7 +89,7 @@ pub(super) fn fetch(req: &LyricsRequest) -> Result<Option<Lyrics>> {
 
 /// Scrape a translation page (a separate Genius song) into a loaded entry.
 pub(super) fn fetch_translation(language: &str, url: &str) -> Result<Option<TranslatedLyrics>> {
-    let Some(html) = get_html(url, "Genius")? else {
+    let Some(html) = get_text_opt(url, "Genius")? else {
         return Ok(None);
     };
     let lines = scrape_lyrics(&html);
@@ -262,40 +262,6 @@ fn push_js_octal(first: char, chars: &mut std::str::Chars<'_>, out: &mut String)
     }
 }
 
-fn get_json<T: serde::de::DeserializeOwned>(url: &str, what: &str) -> Result<Option<T>> {
-    match agent()
-        .get(url)
-        .header("Accept", "application/json")
-        .header("User-Agent", USER_AGENT)
-        .call()
-    {
-        Ok(mut r) => {
-            Ok(Some(r.body_mut().read_json().with_context(|| {
-                format!("{what} response was not valid JSON")
-            })?))
-        }
-        Err(ureq::Error::StatusCode(404)) => Ok(None),
-        Err(e) => Err(e).with_context(|| format!("{what} request failed")),
-    }
-}
-
-fn get_html(url: &str, what: &str) -> Result<Option<String>> {
-    match agent()
-        .get(url)
-        .header("Accept", "text/html")
-        .header("User-Agent", USER_AGENT)
-        .call()
-    {
-        Ok(mut r) => {
-            Ok(Some(r.body_mut().read_to_string().with_context(|| {
-                format!("{what} response was not valid text")
-            })?))
-        }
-        Err(ureq::Error::StatusCode(404)) => Ok(None),
-        Err(e) => Err(e).with_context(|| format!("{what} request failed")),
-    }
-}
-
 /// Relevance score for a Genius song hit, or `None` when it is unusable
 /// (instrumental, lyrics missing) or matches the wrong song. Title must
 /// overlap either way; a non-empty artist that overlaps neither way rejects
@@ -318,7 +284,7 @@ fn fetch_annotations(song_id: u64) -> Result<HashMap<String, Vec<String>>> {
         let url = format!(
             "{GENIUS_BASE}/referents?song_id={song_id}&text_format=plain&per_page=50&page={page}"
         );
-        let resp: GeniusReferentsResponse = match get_json(&url, "Genius")? {
+        let resp: GeniusReferentsResponse = match get_json_opt(&url, "Genius")? {
             Some(body) => body,
             None => break,
         };
@@ -351,7 +317,7 @@ struct GeniusSongDetails {
 
 fn fetch_song_details(api_path: &str) -> Result<Option<GeniusSongDetails>> {
     let url = format!("{GENIUS_BASE}{api_path}?text_format=plain");
-    let resp: GeniusSongResponse = match get_json(&url, "Genius")? {
+    let resp: GeniusSongResponse = match get_json_opt(&url, "Genius")? {
         Some(body) => body,
         None => return Ok(None),
     };

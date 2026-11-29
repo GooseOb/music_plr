@@ -10,6 +10,8 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-11-29
+
 ### Added
 
 - Shuffle button in the Up Next queue header that randomly reorders the queue.
@@ -272,7 +274,8 @@ Plain lyrics are now displayed correctly when synced lyrics are not available.
 - Clearing non-main list selection on navigation.
 - Selection ordering; Ctrl+C / Ctrl+V now respect the hovered list.
 
-[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/GooseOb/music_plr/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/GooseOb/music_plr/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/GooseOb/music_plr/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/GooseOb/music_plr/compare/v1.5.6...v1.6.0

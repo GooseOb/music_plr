@@ -8,8 +8,8 @@ the AI-translate flow.
 `lyrics/mod.rs` defines `LyricsProvider` (`LrcLib` default, `LrcMux`, `LyricsOvh`,
 `Genius`, `NetEase`, plus `Custom` as the tag for user-authored entries) and the
 `Lyrics`/`LyricLine` types. `lrc.rs` parses timestamps, `matcher.rs` scores
-title/artist candidates, `http.rs` holds the shared agent. Fetchers are one file
-each:
+title/artist candidates, `http.rs` wraps the shared `net` agents with a
+`404`-as-no-record JSON/text GET. Fetchers are one file each:
 
 - `lrclib.rs` — LRCLib and LrcMux.
 - `netease.rs` — NetEase Cloud Music for CJK catalogs: form-POST search and lyric
