@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Pre-commit gate: the checks that would otherwise run in CI, run before the
+# commit exists. Bypass with `git commit --no-verify` or `SKIP_CHECKS=1`.
+#
+# Rust gates only run when something Rust-related is staged, so doc-only commits
+# stay fast. Formatting is checked, never rewritten, so the commit contains
+# exactly what was staged.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+if [ "${SKIP_CHECKS:-0}" = "1" ]; then
+	echo "pre-commit: SKIP_CHECKS=1, skipping checks"
+	exit 0
+fi
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$staged" ]; then
+	exit 0
+fi
+
+rust_changed=0
+while IFS= read -r file; do
+	case "$file" in
+	*.rs | Cargo.toml | Cargo.lock | build.rs | rustfmt.toml) rust_changed=1 ;;
+	esac
+done <<<"$staged"
+
+started=$(date +%s)
+
+echo "pre-commit: docs"
+scripts/check-docs.sh
+
+if [ "$rust_changed" -eq 1 ]; then
+	if ! command -v cargo >/dev/null 2>&1; then
+		echo "pre-commit: cargo not found; install Rust or run with SKIP_CHECKS=1" >&2
+		exit 1
+	fi
+	if ! cargo +nightly fmt --version >/dev/null 2>&1; then
+		echo "pre-commit: nightly rustfmt missing; run 'rustup toolchain install nightly --component rustfmt'" >&2
+		exit 1
+	fi
+
+	echo "pre-commit: rustfmt"
+	cargo +nightly fmt --check
+
+	echo "pre-commit: clippy"
+	cargo clippy --all-targets --quiet
+
+	echo "pre-commit: tests"
+	cargo test --locked --quiet
+fi
+
+echo "pre-commit: ok ($(($(date +%s) - started))s)"

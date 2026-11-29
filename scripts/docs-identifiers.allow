@@ -1,0 +1,12 @@
+# Third-party names the docs may mention that never appear in src/.
+# One identifier per line. Keep this list short and justified: anything of ours
+# that is named in the docs must resolve against src/ instead of landing here.
+GetObject
+ListObjectsV2
+PlaylistItemId
+PutObject
+DeleteObject
+getCoverArt
+getSimilarSongs2
+on_move
+songIndexToRemove

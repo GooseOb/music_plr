@@ -80,6 +80,10 @@ cargo build
 cargo run
 ```
 
+Contributor docs: `AGENTS.md` maps the codebase, `docs/ai/` holds the per-area invariants and traps, and
+`scripts/verify.sh` runs formatting, clippy, tests and the docs check in one go. Run `scripts/install-hooks.sh`
+once per clone to get the same checks as a pre-commit hook.
+
 ## Keyboard shortcuts
 
 | Key                                                                                                      | Action                                                                                         |
@@ -126,7 +130,8 @@ Everything is configured from the in-app **Settings** view, which saves changes 
 ## Technical notes
 
 **State** — All state lives in one `MusicPlayer`; `view()` is a pure function of `&MusicPlayer`. Background work (search, download, thumbnails)
-returns via an mpsc channel drained by a 1Hz tick (none when idle). Stores implement a `JsonStore` trait and degrade to defaults on failure.
+pushes its result into a channel the moment it finishes, and the update loop applies it on arrival; the 1Hz tick only does periodic work
+(audio sync, end-of-track detection, media-control updates). Stores implement a `JsonStore` trait and degrade to defaults on failure.
 
 **Audio** — A dedicated output thread runs the rodio sink. yt-dlp streams AAC-in-M4A into a still-growing cache file; a custom
 `SymphoniaStreamingSource` over a non-seekable `GrowingMediaSource` decodes sequentially so playback starts within a few KB.
