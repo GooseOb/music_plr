@@ -3,7 +3,7 @@
 
 use iced::{
     alignment,
-    widget::{text, text_input, Button, Column},
+    widget::{text, text_input, Button},
     Element,
 };
 
@@ -104,9 +104,9 @@ pub(super) fn view_import_playlist<'a>(
                     .style(fg_secondary())
                     .into()
             }));
-            Column::with_children(csv_children)
+            tr.direction
+                .column(csv_children)
                 .spacing(theme::SPACING_SM)
-                .align_x(tr.direction.align())
                 .into()
         }
         ImportMethod::FileList => {
@@ -132,16 +132,16 @@ pub(super) fn view_import_playlist<'a>(
             let add = text_button(tr.import_add_pattern)
                 .on_press(Message::ImportAddPattern)
                 .into();
-            Column::with_children([
-                Column::with_children(pattern_rows)
-                    .spacing(theme::SPACING_XS)
-                    .align_x(tr.direction.align())
-                    .into(),
-                add,
-            ])
-            .spacing(theme::SPACING_SM)
-            .align_x(tr.direction.align())
-            .into()
+            tr.direction
+                .column([
+                    tr.direction
+                        .column(pattern_rows)
+                        .spacing(theme::SPACING_XS)
+                        .into(),
+                    add,
+                ])
+                .spacing(theme::SPACING_SM)
+                .into()
         }
     };
 
@@ -187,10 +187,11 @@ pub(super) fn view_import_playlist<'a>(
         .align_y(alignment::Vertical::Center)
         .into()]);
 
-    let dialog_col = Column::with_children(children)
+    let dialog_col = tr
+        .direction
+        .column(children)
         .spacing(theme::SPACING_MD)
         .padding(theme::SPACING_MD)
-        .align_x(tr.direction.align())
         .width(theme::DIALOG_WIDTH_LG);
 
     view_dialog(dialog_col.into(), Message::CloseDialog)

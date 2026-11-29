@@ -187,11 +187,10 @@ fn header<'a>(
     dir.row(
         [
             image,
-            Column::with_children(info)
+            dir.column(info)
                 .spacing(theme::SPACING_2XS)
                 .width(Length::Fill)
                 .height(Length::Fill)
-                .align_x(dir.align())
                 .into(),
             Column::with_children(actions)
                 .align_x(player.strings.direction.end_align())

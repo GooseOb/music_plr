@@ -92,10 +92,11 @@ pub(super) fn view_dependency_dialog<'a>(
     )
     .into()]);
 
-    let content = Column::with_children(children)
+    let content = tr
+        .direction
+        .column(children)
         .spacing(theme::SPACING_MD)
         .padding(theme::SPACING_MD)
-        .align_x(tr.direction.align())
         .width(theme::DIALOG_WIDTH_LG);
 
     view_dialog(content.into(), Message::DepDismiss)
@@ -129,8 +130,8 @@ fn dep_checkbox_row<'a>(
     ]
     .into_iter()
     .chain(dep_install_status(op, tr));
-    Column::with_children(children)
+    tr.direction
+        .column(children)
         .spacing(theme::SPACING_XS)
-        .align_x(tr.direction.align())
         .into()
 }

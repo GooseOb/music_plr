@@ -195,11 +195,11 @@ fn view_custom_editor<'a>(
         }),
     );
 
-    Column::with_children([
+    dir.column([
         Container::new(
             iced::widget::text_input(player.strings.lyrics_name, &lyrics_state.edit_name)
                 .on_input(move |s| Message::CustomLyricsNameChanged(pane, s))
-                .align_x(player.strings.direction.align())
+                .align_x(dir.align())
                 .padding([theme::SPACING_SM, theme::SPACING_MD]),
         )
         .padding([0.0, theme::SPACING_XS])
@@ -216,7 +216,6 @@ fn view_custom_editor<'a>(
     ])
     .spacing(theme::SPACING_MD)
     .padding(theme::SPACING_MD)
-    .align_x(player.strings.direction.align())
     .into()
 }
 

@@ -2,7 +2,7 @@
 //! pair shown while a request is in flight.
 
 use iced::{
-    widget::{text, text_input, Column},
+    widget::{text, text_input},
     Element, Length,
 };
 
@@ -79,10 +79,10 @@ pub(super) fn view_translate_dialog<'a>(
     .chain([button_row.into()]);
 
     view_dialog(
-        Column::with_children(children)
+        tr.direction
+            .column(children)
             .spacing(theme::SPACING_MD)
             .padding(theme::SPACING_MD)
-            .align_x(tr.direction.align())
             .width(theme::DIALOG_WIDTH_LG)
             .into(),
         Message::CloseDialog,

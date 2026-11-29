@@ -17,7 +17,7 @@
 
 use iced::{
     alignment,
-    widget::{self, Row},
+    widget::{self, Column, Row},
     Element, Length,
 };
 
@@ -36,6 +36,16 @@ impl Direction {
             Direction::Ltr => Row::with_children(children),
             Direction::Rtl => Row::with_children(children.rev()),
         }
+    }
+
+    /// A vertical group over `children` aligned to the reading start: its
+    /// contents hug the left edge normally, the right edge in a right-to-left
+    /// locale.
+    pub(crate) fn column<'a>(
+        self,
+        children: impl IntoIterator<Item = Element<'a, Message, AppTheme>>,
+    ) -> Column<'a, Message, AppTheme> {
+        Column::with_children(children).align_x(self.align())
     }
 
     /// Alignment for a paragraph that fills its container.

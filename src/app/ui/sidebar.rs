@@ -572,7 +572,7 @@ pub(super) fn view_sidebar(player: &MusicPlayer) -> Element<'_, Message, AppThem
         Container::new(icons::icon(icons::LOGO_ICON, 200.0).style(icon_style_accent_dimmed()))
             .center(Length::Fill)
             .into(),
-        Column::with_children([
+        dir.column([
             nav_buttons.into(),
             widget::rule::horizontal(1).into(),
             Column::with_children(nav_items)
@@ -593,7 +593,6 @@ pub(super) fn view_sidebar(player: &MusicPlayer) -> Element<'_, Message, AppThem
         ])
         .spacing(theme::SPACING_XS)
         .padding([0.0, theme::SPACING_XS])
-        .align_x(dir.align())
         .into(),
     ]);
 

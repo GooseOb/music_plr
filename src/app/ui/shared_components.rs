@@ -372,14 +372,13 @@ fn labeled<'a>(
     label: &'a str,
     element: Element<'a, Message, AppTheme>,
 ) -> Element<'a, Message, AppTheme> {
-    Column::with_children([
+    dir.column([
         Container::new(text(label))
             .padding([0.0, theme::SPACING_XS])
             .into(),
         element,
     ])
     .spacing(theme::SPACING_XS)
-    .align_x(dir.align())
     .into()
 }
 

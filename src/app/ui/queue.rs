@@ -209,7 +209,7 @@ fn view_queue_tab(player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
         view_track_list(upcoming, player, QUEUE_PANE_ID, offset)
     };
 
-    Column::with_children([
+    dir.column([
         now_playing_header,
         now_playing_row,
         rule::horizontal(1)
@@ -225,7 +225,6 @@ fn view_queue_tab(player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
     ])
     .width(Length::Fill)
     .height(Length::Fill)
-    .align_x(dir.align())
     .into()
 }
 
