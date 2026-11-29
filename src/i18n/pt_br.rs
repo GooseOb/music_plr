@@ -217,20 +217,21 @@ pub const STRINGS: Strings = Strings {
     max_panes_reached: "Número máximo de painéis atingido",
 
     n_saved: |n| format!("{n} salva{}", if n == 1 { "" } else { "s" }),
-    n_plays: pt_plays,
+    n_tracks,
+    n_plays,
     search_youtube: "Buscar no YouTube Music…",
     search_local: "Buscar…",
     search_provider: |p| format!("Buscar em {p}…"),
-    added: |n| format!("{} {}", if n == 1 { "Adicionada" } else { "Adicionadas" }, pt_tracks(n)),
-    added_to: |n, to| format!("{to}: {} {}", pt_tracks(n), if n == 1 { "adicionada" } else { "adicionadas" }),
-    removed_n: |n| format!("{} {}", if n == 1 { "Removida" } else { "Removidas" }, pt_tracks(n)),
-    removed_from: |n, from| format!("{from}: {} {}", pt_tracks(n), if n == 1 { "removida" } else { "removidas" }),
-    skipped_not_on_server: |n| format!("{}: {} (não {} neste servidor)", if n == 1 { "Ignorada" } else { "Ignoradas" }, pt_tracks(n), if n == 1 { "está" } else { "estão" }),
-    pasted_into: |n, into| format!("{into}: {} {}", pt_tracks(n), if n == 1 { "colada" } else { "coladas" }),
+    added: |n| format!("{} {}", if n == 1 { "Adicionada" } else { "Adicionadas" }, n_tracks(n)),
+    added_to: |n, to| format!("{to}: {} {}", n_tracks(n), if n == 1 { "adicionada" } else { "adicionadas" }),
+    removed_n: |n| format!("{} {}", if n == 1 { "Removida" } else { "Removidas" }, n_tracks(n)),
+    removed_from: |n, from| format!("{from}: {} {}", n_tracks(n), if n == 1 { "removida" } else { "removidas" }),
+    skipped_not_on_server: |n| format!("{}: {} (não {} neste servidor)", if n == 1 { "Ignorada" } else { "Ignoradas" }, n_tracks(n), if n == 1 { "está" } else { "estão" }),
+    pasted_into: |n, into| format!("{into}: {} {}", n_tracks(n), if n == 1 { "colada" } else { "coladas" }),
     saved_title: |t| format!("Salva \"{t}\" na biblioteca"),
     playlist_created: |n| format!("Playlist \"{n}\" criada"),
-    added_local: |n| format!("{} {} (selecione uma playlist para organizar)", if n == 1 { "Adicionada" } else { "Adicionadas" }, pt_tracks(n)),
-    downloading_n: |n| format!("Baixando {}…", pt_tracks(n)),
+    added_local: |n| format!("{} {} (selecione uma playlist para organizar)", if n == 1 { "Adicionada" } else { "Adicionadas" }, n_tracks(n)),
+    downloading_n: |n| format!("Baixando {}…", n_tracks(n)),
     resolving_on: |title, p| format!("Resolvendo \"{title}\" em {p}…"),
     resolving_player_client: "Resolvendo cliente de reprodução compatível…",
     resolved_player_client: |c| format!("Cliente de reprodução resolvido: {c}"),
@@ -252,16 +253,16 @@ pub const STRINGS: Strings = Strings {
     error_tool_missing: "Falta uma ferramenta necessária. Instale o yt-dlp.",
     error_parse: "O provedor respondeu de forma inesperada. Tente mais tarde.",
     error_other: "Algo deu errado.",
-    cache_cleared_n: |n| format!("Cache limpo para {}", pt_tracks(n)),
-    cache_cleared_for: |n, p| format!("Cache limpo para {} de {p}", pt_tracks(n)),
-    ctx_add_to_playlist_n: |n| format!("Adicionar {} à playlist", pt_tracks(n)),
-    ctx_add_to_queue_n: |n| format!("Adicionar {} à fila", pt_tracks(n)),
-    ctx_download_n: |n| format!("Baixar {}", pt_tracks(n)),
-    ctx_remove_from_queue_n: |n| format!("Remover {} da fila", pt_tracks(n)),
-    ctx_remove_from_playlist_n: |n| format!("Remover {} da playlist", pt_tracks(n)),
-    ctx_remove_from_recent_n: |n| format!("Remover {} dos recentes", pt_tracks(n)),
-    ctx_add_to_trashbin_n: |n| format!("Adicionar {} à lixeira", pt_tracks(n)),
-    ctx_remove_from_trashbin_n: |n| format!("Remover {} da lixeira", pt_tracks(n)),
+    cache_cleared_n: |n| format!("Cache limpo para {}", n_tracks(n)),
+    cache_cleared_for: |n, p| format!("Cache limpo para {} de {p}", n_tracks(n)),
+    ctx_add_to_playlist_n: |n| format!("Adicionar {} à playlist", n_tracks(n)),
+    ctx_add_to_queue_n: |n| format!("Adicionar {} à fila", n_tracks(n)),
+    ctx_download_n: |n| format!("Baixar {}", n_tracks(n)),
+    ctx_remove_from_queue_n: |n| format!("Remover {} da fila", n_tracks(n)),
+    ctx_remove_from_playlist_n: |n| format!("Remover {} da playlist", n_tracks(n)),
+    ctx_remove_from_recent_n: |n| format!("Remover {} dos recentes", n_tracks(n)),
+    ctx_add_to_trashbin_n: |n| format!("Adicionar {} à lixeira", n_tracks(n)),
+    ctx_remove_from_trashbin_n: |n| format!("Remover {} da lixeira", n_tracks(n)),
     open_in_browser_failed: |e| format!("Não foi possível abrir o navegador: {e}"),
     creating_playlist: |name| format!("Criando a playlist \"{name}\"..."),
 
@@ -288,7 +289,7 @@ pub const STRINGS: Strings = Strings {
         )
     },
     import_playlists_imported: |n| format!("Importadas {} {}", n, two(n as u64, "playlist", "playlists")),
-    import_imported_into: |n, into| format!("Importadas {} em {}", pt_tracks(n), into),
+    import_imported_into: |n, into| format!("Importadas {} em {}", n_tracks(n), into),
     import_no_tracks: "Nenhuma faixa encontrada para importar.",
     import_no_match: "Nenhum arquivo corresponde aos padrões.",
     import_bad_file: "Não foi possível ler o arquivo selecionado.",
@@ -369,11 +370,11 @@ pub const STRINGS: Strings = Strings {
     direction: Direction::Ltr,
 };
 
-fn pt_tracks(n: usize) -> String {
+fn n_tracks(n: usize) -> String {
     format!("{n} {}", two(n as u64, "faixa", "faixas"))
 }
 
-fn pt_plays(n: u64) -> String {
+fn n_plays(n: u64) -> String {
     format!(
         "{} {}",
         crate::util::format_count(n),

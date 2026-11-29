@@ -14,7 +14,6 @@ use crate::{
     app::{pane::PaneId, view_data::PlaylistEntry},
     icons,
     load_state::LoadState,
-    providers::ProviderId,
     theme::AppTheme,
 };
 
@@ -74,7 +73,7 @@ pub(super) fn view_playlist<'a>(
                 value: &pl.name,
                 on_input: Box::new(move |name| Message::RenamePlaylist(entry.index, name)),
             },
-            meta: tr.provider(ProviderId::Local),
+            meta: (tr.n_tracks)(pl.tracks.len()).into(),
         },
         None,
         [

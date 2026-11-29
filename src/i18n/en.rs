@@ -220,20 +220,21 @@ pub const STRINGS: Strings = Strings {
     max_panes_reached: "Maximum number of panes reached",
 
     n_saved: |n| format!("{n} saved"),
-    n_plays: en_plays,
+    n_tracks,
+    n_plays,
     search_youtube: "Search YouTube Music...",
     search_local: "Search...",
     search_provider: |p| format!("Search {p}..."),
-    added: |n| format!("Added {}", en_tracks(n)),
-    added_to: |n, to| format!("Added {} to {to}", en_tracks(n)),
-    removed_n: |n| format!("Removed {}", en_tracks(n)),
-    removed_from: |n, from| format!("Removed {} from {from}", en_tracks(n)),
-    skipped_not_on_server: |n| format!("Skipped {} (not on this server)", en_tracks(n)),
-    pasted_into: |n, into| format!("Pasted {} into {into}", en_tracks(n)),
+    added: |n| format!("Added {}", n_tracks(n)),
+    added_to: |n, to| format!("Added {} to {to}", n_tracks(n)),
+    removed_n: |n| format!("Removed {}", n_tracks(n)),
+    removed_from: |n, from| format!("Removed {} from {from}", n_tracks(n)),
+    skipped_not_on_server: |n| format!("Skipped {} (not on this server)", n_tracks(n)),
+    pasted_into: |n, into| format!("Pasted {} into {into}", n_tracks(n)),
     saved_title: |t| format!("Saved \"{t}\" to library"),
     playlist_created: |n| format!("Playlist \"{n}\" created"),
-    added_local: |n| format!("Added {} (select a playlist to organize)", en_tracks(n)),
-    downloading_n: |n| format!("Downloading {}...", en_tracks(n)),
+    added_local: |n| format!("Added {} (select a playlist to organize)", n_tracks(n)),
+    downloading_n: |n| format!("Downloading {}...", n_tracks(n)),
     resolving_on: |title, p| format!("Resolving \"{title}\" on {p}..."),
     resolving_player_client: "Resolving compatible player client...",
     resolved_player_client: |c| format!("Resolved player client: {c}"),
@@ -255,16 +256,16 @@ pub const STRINGS: Strings = Strings {
     error_tool_missing: "A required tool is missing. Install yt-dlp.",
     error_parse: "The provider sent an unexpected response. Try again later.",
     error_other: "Something went wrong.",
-    cache_cleared_n: |n| format!("Cache cleared for {}", en_tracks(n)),
-    cache_cleared_for: |n, p| format!("Cache cleared for {} from {p}", en_tracks(n)),
-    ctx_add_to_playlist_n: |n| format!("Add {} to playlist", en_tracks(n)),
-    ctx_add_to_queue_n: |n| format!("Add {} to queue", en_tracks(n)),
-    ctx_download_n: |n| format!("Download {}", en_tracks(n)),
-    ctx_remove_from_queue_n: |n| format!("Remove {} from queue", en_tracks(n)),
-    ctx_remove_from_playlist_n: |n| format!("Remove {} from playlist", en_tracks(n)),
-    ctx_remove_from_recent_n: |n| format!("Remove {} from recent", en_tracks(n)),
-    ctx_add_to_trashbin_n: |n| format!("Add {} to trashbin", en_tracks(n)),
-    ctx_remove_from_trashbin_n: |n| format!("Remove {} from trashbin", en_tracks(n)),
+    cache_cleared_n: |n| format!("Cache cleared for {}", n_tracks(n)),
+    cache_cleared_for: |n, p| format!("Cache cleared for {} from {p}", n_tracks(n)),
+    ctx_add_to_playlist_n: |n| format!("Add {} to playlist", n_tracks(n)),
+    ctx_add_to_queue_n: |n| format!("Add {} to queue", n_tracks(n)),
+    ctx_download_n: |n| format!("Download {}", n_tracks(n)),
+    ctx_remove_from_queue_n: |n| format!("Remove {} from queue", n_tracks(n)),
+    ctx_remove_from_playlist_n: |n| format!("Remove {} from playlist", n_tracks(n)),
+    ctx_remove_from_recent_n: |n| format!("Remove {} from recent", n_tracks(n)),
+    ctx_add_to_trashbin_n: |n| format!("Add {} to trashbin", n_tracks(n)),
+    ctx_remove_from_trashbin_n: |n| format!("Remove {} from trashbin", n_tracks(n)),
     open_in_browser_failed: |e| format!("Couldn't open browser: {e}"),
     creating_playlist: |name| format!("Creating playlist \"{name}\"..."),
 
@@ -291,7 +292,7 @@ pub const STRINGS: Strings = Strings {
         )
     },
     import_playlists_imported: |n| format!("Imported {} {}", n, two(n as u64, "playlist", "playlists")),
-    import_imported_into: |n, into| format!("Imported {} into {}", en_tracks(n), into),
+    import_imported_into: |n, into| format!("Imported {} into {}", n_tracks(n), into),
     import_no_tracks: "No tracks found to import.",
     import_no_match: "No files matched the patterns.",
     import_bad_file: "Could not read the selected file.",
@@ -371,11 +372,11 @@ pub const STRINGS: Strings = Strings {
     direction: Direction::Ltr,
 };
 
-fn en_tracks(n: usize) -> String {
+fn n_tracks(n: usize) -> String {
     format!("{n} {}", two(n as u64, "track", "tracks"))
 }
 
-fn en_plays(n: u64) -> String {
+fn n_plays(n: u64) -> String {
     format!(
         "{} {}",
         crate::util::format_count(n),

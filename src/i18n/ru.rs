@@ -222,20 +222,21 @@ pub const STRINGS: Strings = Strings {
     max_panes_reached: "Достигнуто максимальное число панелей",
 
     n_saved: |n| format!("Сохранено: {n}"),
-    n_plays: ru_plays,
+    n_tracks,
+    n_plays,
     search_youtube: "Искать в YouTube Music…",
     search_local: "Искать…",
     search_provider: |p| format!("Искать в {p}…"),
-    added: |n| format!("Добавлено: {}", ru_tracks(n)),
-    added_to: |n, to| format!("{to}: добавлено {}", ru_tracks(n)),
-    removed_n: |n| format!("Удалено: {}", ru_tracks(n)),
-    removed_from: |n, from| format!("{from}: удалено {}", ru_tracks(n)),
-    skipped_not_on_server: |n| format!("Пропущено: {} (нет на этом сервере)", ru_tracks(n)),
-    pasted_into: |n, into| format!("{into}: вставлено {}", ru_tracks(n)),
+    added: |n| format!("Добавлено: {}", n_tracks(n)),
+    added_to: |n, to| format!("{to}: добавлено {}", n_tracks(n)),
+    removed_n: |n| format!("Удалено: {}", n_tracks(n)),
+    removed_from: |n, from| format!("{from}: удалено {}", n_tracks(n)),
+    skipped_not_on_server: |n| format!("Пропущено: {} (нет на этом сервере)", n_tracks(n)),
+    pasted_into: |n, into| format!("{into}: вставлено {}", n_tracks(n)),
     saved_title: |t| format!("«{t}» сохранено в библиотеку"),
     playlist_created: |n| format!("Плейлист «{n}» создан"),
-    added_local: |n| format!("Добавлено: {} (выберите плейлист для упорядочивания)", ru_tracks(n)),
-    downloading_n: |n| format!("Загрузка {}…", ru_tracks_genitive(n)),
+    added_local: |n| format!("Добавлено: {} (выберите плейлист для упорядочивания)", n_tracks(n)),
+    downloading_n: |n| format!("Загрузка {}…", n_tracks_genitive(n)),
     resolving_on: |title, p| format!("Разрешение «{title}» на {p}…"),
     resolving_player_client: "Подбор совместимого плеер-клиента…",
     resolved_player_client: |c| format!("Выбран плеер-клиент: {c}"),
@@ -257,16 +258,16 @@ pub const STRINGS: Strings = Strings {
     error_tool_missing: "Не найдена нужная программа. Установите yt-dlp.",
     error_parse: "Сервис вернул неожиданный ответ. Попробуйте позже.",
     error_other: "Что-то пошло не так.",
-    cache_cleared_n: |n| format!("Кэш очищен для {}", ru_tracks_genitive(n)),
-    cache_cleared_for: |n, p| format!("Кэш очищен для {} из {p}", ru_tracks_genitive(n)),
-    ctx_add_to_playlist_n: |n| format!("Добавить {} в плейлист", ru_tracks(n)),
-    ctx_add_to_queue_n: |n| format!("Добавить {} в очередь", ru_tracks(n)),
-    ctx_download_n: |n| format!("Скачать {}", ru_tracks(n)),
-    ctx_remove_from_queue_n: |n| format!("Убрать {} из очереди", ru_tracks(n)),
-    ctx_remove_from_playlist_n: |n| format!("Убрать {} из плейлиста", ru_tracks(n)),
-    ctx_remove_from_recent_n: |n| format!("Убрать {} из недавних", ru_tracks(n)),
-    ctx_add_to_trashbin_n: |n| format!("Добавить {} в корзину", ru_tracks(n)),
-    ctx_remove_from_trashbin_n: |n| format!("Убрать {} из корзины", ru_tracks(n)),
+    cache_cleared_n: |n| format!("Кэш очищен для {}", n_tracks_genitive(n)),
+    cache_cleared_for: |n, p| format!("Кэш очищен для {} из {p}", n_tracks_genitive(n)),
+    ctx_add_to_playlist_n: |n| format!("Добавить {} в плейлист", n_tracks(n)),
+    ctx_add_to_queue_n: |n| format!("Добавить {} в очередь", n_tracks(n)),
+    ctx_download_n: |n| format!("Скачать {}", n_tracks(n)),
+    ctx_remove_from_queue_n: |n| format!("Убрать {} из очереди", n_tracks(n)),
+    ctx_remove_from_playlist_n: |n| format!("Убрать {} из плейлиста", n_tracks(n)),
+    ctx_remove_from_recent_n: |n| format!("Убрать {} из недавних", n_tracks(n)),
+    ctx_add_to_trashbin_n: |n| format!("Добавить {} в корзину", n_tracks(n)),
+    ctx_remove_from_trashbin_n: |n| format!("Убрать {} из корзины", n_tracks(n)),
     open_in_browser_failed: |e| format!("Не удалось открыть браузер: {e}"),
     creating_playlist: |name| format!("Создание плейлиста «{name}»..."),
 
@@ -293,7 +294,7 @@ pub const STRINGS: Strings = Strings {
         )
     },
     import_playlists_imported: |n| format!("Импортировано {} {}", n, slavic(n as u64, "плейлист", "плейлиста", "плейлистов")),
-    import_imported_into: |n, into| format!("Импортировано {} в {into}", ru_tracks(n)),
+    import_imported_into: |n, into| format!("Импортировано {} в {into}", n_tracks(n)),
     import_no_tracks: "Не найдено треков для импорта.",
     import_no_match: "Ни один файл не соответствует шаблонам.",
     import_bad_file: "Не удалось прочитать выбранный файл.",
@@ -374,15 +375,15 @@ pub const STRINGS: Strings = Strings {
     direction: Direction::Ltr,
 };
 
-fn ru_tracks(n: usize) -> String {
+fn n_tracks(n: usize) -> String {
     format!("{n} {}", slavic(n as u64, "трек", "трека", "треков"))
 }
 
-fn ru_tracks_genitive(n: usize) -> String {
+fn n_tracks_genitive(n: usize) -> String {
     format!("{n} {}", slavic_genitive(n as u64, "трека", "треков"))
 }
 
-fn ru_plays(n: u64) -> String {
+fn n_plays(n: u64) -> String {
     format!(
         "{} {}",
         crate::util::format_count(n),

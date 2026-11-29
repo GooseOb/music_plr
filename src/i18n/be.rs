@@ -222,20 +222,21 @@ pub const STRINGS: Strings = Strings {
     max_panes_reached: "Дасягнута максімальная колькасць панэляў",
 
     n_saved: |n| format!("Захавана: {n}"),
-    n_plays: be_plays,
+    n_tracks,
+    n_plays,
     search_youtube: "Шукаць у YouTube Music…",
     search_local: "Шукаць…",
     search_provider: |p| format!("Шукаць у {p}…"),
-    added: |n| format!("Дададзена: {}", be_tracks(n)),
-    added_to: |n, to| format!("{to}: дададзена {}", be_tracks(n)),
-    removed_n: |n| format!("Выдалена: {}", be_tracks(n)),
-    removed_from: |n, from| format!("{from}: выдалена {}", be_tracks(n)),
-    skipped_not_on_server: |n| format!("Прапушчана: {} (няма на гэтым сэрвэры)", be_tracks(n)),
-    pasted_into: |n, into| format!("{into}: устаўлена {}", be_tracks(n)),
+    added: |n| format!("Дададзена: {}", n_tracks(n)),
+    added_to: |n, to| format!("{to}: дададзена {}", n_tracks(n)),
+    removed_n: |n| format!("Выдалена: {}", n_tracks(n)),
+    removed_from: |n, from| format!("{from}: выдалена {}", n_tracks(n)),
+    skipped_not_on_server: |n| format!("Прапушчана: {} (няма на гэтым сэрвэры)", n_tracks(n)),
+    pasted_into: |n, into| format!("{into}: устаўлена {}", n_tracks(n)),
     saved_title: |t| format!("«{t}» захавана ў бібліятэку"),
     playlist_created: |n| format!("Плэйліст «{n}» створаны"),
-    added_local: |n| format!("Дададзена: {} (выберыце плэйліст для ўпарадкаваньня)", be_tracks(n)),
-    downloading_n: |n| format!("Спампоўваньне {}…", be_tracks_genitive(n)),
+    added_local: |n| format!("Дададзена: {} (выберыце плэйліст для ўпарадкаваньня)", n_tracks(n)),
+    downloading_n: |n| format!("Спампоўваньне {}…", n_tracks_genitive(n)),
     resolving_on: |title, p| format!("Вызначэньне «{title}» на {p}…"),
     resolving_player_client: "Падбор сумяшчальнага плэер-кліента…",
     resolved_player_client: |c| format!("Абраны плэер-кліент: {c}"),
@@ -257,16 +258,16 @@ pub const STRINGS: Strings = Strings {
     error_tool_missing: "Ня знойдзена патрэбная праграма. Усталюйце yt-dlp.",
     error_parse: "Сэрвіс вярнуў нечаканы адказ. Паспрабуйце пазьней.",
     error_other: "Нешта пайшло ня так.",
-    cache_cleared_n: |n| format!("Кэш ачышчаны для {}", be_tracks_genitive(n)),
-    cache_cleared_for: |n, p| format!("Кэш ачышчаны для {} з {p}", be_tracks_genitive(n)),
-    ctx_add_to_playlist_n: |n| format!("Дадаць {} у плэйліст", be_tracks(n)),
-    ctx_add_to_queue_n: |n| format!("Дадаць {} у чаргу", be_tracks(n)),
-    ctx_download_n: |n| format!("Спампаваць {}", be_tracks(n)),
-    ctx_remove_from_queue_n: |n| format!("Прыбраць {} з чаргі", be_tracks(n)),
-    ctx_remove_from_playlist_n: |n| format!("Прыбраць {} з плэйліста", be_tracks(n)),
-    ctx_remove_from_recent_n: |n| format!("Прыбраць {} зь нядаўніх", be_tracks(n)),
-    ctx_add_to_trashbin_n: |n| format!("Дадаць {} у кошык", be_tracks(n)),
-    ctx_remove_from_trashbin_n: |n| format!("Прыбраць {} з кошыка", be_tracks(n)),
+    cache_cleared_n: |n| format!("Кэш ачышчаны для {}", n_tracks_genitive(n)),
+    cache_cleared_for: |n, p| format!("Кэш ачышчаны для {} з {p}", n_tracks_genitive(n)),
+    ctx_add_to_playlist_n: |n| format!("Дадаць {} у плэйліст", n_tracks(n)),
+    ctx_add_to_queue_n: |n| format!("Дадаць {} у чаргу", n_tracks(n)),
+    ctx_download_n: |n| format!("Спампаваць {}", n_tracks(n)),
+    ctx_remove_from_queue_n: |n| format!("Прыбраць {} з чаргі", n_tracks(n)),
+    ctx_remove_from_playlist_n: |n| format!("Прыбраць {} з плэйліста", n_tracks(n)),
+    ctx_remove_from_recent_n: |n| format!("Прыбраць {} зь нядаўніх", n_tracks(n)),
+    ctx_add_to_trashbin_n: |n| format!("Дадаць {} у кошык", n_tracks(n)),
+    ctx_remove_from_trashbin_n: |n| format!("Прыбраць {} з кошыка", n_tracks(n)),
     open_in_browser_failed: |e| format!("Не ўдалося адкрыць браўзэр: {e}"),
     creating_playlist: |name| format!("Стварэнне плэйліста «{name}»..."),
 
@@ -293,7 +294,7 @@ pub const STRINGS: Strings = Strings {
         )
     },
     import_playlists_imported: |n| format!("Імпартавана {} {}", n, slavic(n as u64, "плэйліст", "плэйліста", "плэйлістоў")),
-    import_imported_into: |n, into| format!("Імпартавана {} у {into}", be_tracks(n)),
+    import_imported_into: |n, into| format!("Імпартавана {} у {into}", n_tracks(n)),
     import_no_tracks: "Ня знойдзена трэкаў для імпарту.",
     import_no_match: "Ні адзін файл не адпавядае шаблёнам.",
     import_bad_file: "Не ўдалося прачытаць выбраны файл.",
@@ -374,15 +375,15 @@ pub const STRINGS: Strings = Strings {
     direction: Direction::Ltr,
 };
 
-fn be_tracks(n: usize) -> String {
+fn n_tracks(n: usize) -> String {
     format!("{n} {}", slavic(n as u64, "трэк", "трэкі", "трэкаў"))
 }
 
-fn be_tracks_genitive(n: usize) -> String {
+fn n_tracks_genitive(n: usize) -> String {
     format!("{n} {}", slavic_genitive(n as u64, "трэку", "трэкаў"))
 }
 
-fn be_plays(n: u64) -> String {
+fn n_plays(n: u64) -> String {
     format!(
         "{} {}",
         crate::util::format_count(n),

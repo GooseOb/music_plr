@@ -217,20 +217,21 @@ pub const STRINGS: Strings = Strings {
     max_panes_reached: "تم الوصول إلى الحد الأقصى لعدد الأجزاء",
 
     n_saved: |n| format!("{n} محفوظة"),
-    n_plays: ar_plays,
+    n_tracks,
+    n_plays,
     search_youtube: "ابحث في YouTube Music…",
     search_local: "ابحث…",
     search_provider: |p| format!("ابحث في {p}…"),
-    added: |n| format!("تمت إضافة {}", ar_tracks(n)),
-    added_to: |n, to| format!("{to}: تمت إضافة {}", ar_tracks(n)),
-    removed_n: |n| format!("تمت إزالة {}", ar_tracks(n)),
-    removed_from: |n, from| format!("{from}: تمت إزالة {}", ar_tracks(n)),
-    skipped_not_on_server: |n| format!("تم تخطي {} (غير موجودة على هذا الخادم)", ar_tracks(n)),
-    pasted_into: |n, into| format!("{into}: تم لصق {}", ar_tracks(n)),
+    added: |n| format!("تمت إضافة {}", n_tracks(n)),
+    added_to: |n, to| format!("{to}: تمت إضافة {}", n_tracks(n)),
+    removed_n: |n| format!("تمت إزالة {}", n_tracks(n)),
+    removed_from: |n, from| format!("{from}: تمت إزالة {}", n_tracks(n)),
+    skipped_not_on_server: |n| format!("تم تخطي {} (غير موجودة على هذا الخادم)", n_tracks(n)),
+    pasted_into: |n, into| format!("{into}: تم لصق {}", n_tracks(n)),
     saved_title: |t| format!("تم حفظ \"{t}\" في المكتبة"),
     playlist_created: |n| format!("تم إنشاء قائمة التشغيل \"{n}\""),
-    added_local: |n| format!("تمت إضافة {} (اختر قائمة تشغيل لتنظيمها)", ar_tracks(n)),
-    downloading_n: |n| format!("جارٍ تنزيل {}…", ar_tracks(n)),
+    added_local: |n| format!("تمت إضافة {} (اختر قائمة تشغيل لتنظيمها)", n_tracks(n)),
+    downloading_n: |n| format!("جارٍ تنزيل {}…", n_tracks(n)),
     resolving_on: |title, p| format!("جارٍ حل \"{title}\" على {p}…"),
     resolving_player_client: "جارٍ حل عميل المشغّل المتوافق…",
     resolved_player_client: |c| format!("تم حل عميل المشغّل: {c}"),
@@ -252,16 +253,16 @@ pub const STRINGS: Strings = Strings {
     error_tool_missing: "هناك أداة مطلوبة مفقودة. ثبّت yt-dlp.",
     error_parse: "أرسل المزوّد ردًّا غير متوقّع. أعد المحاولة لاحقًا.",
     error_other: "حدث خطأ ما.",
-    cache_cleared_n: |n| format!("تم مسح ذاكرة التخزين المؤقت: {}", ar_tracks(n)),
-    cache_cleared_for: |n, p| format!("تم مسح ذاكرة التخزين المؤقت من {p}: {}", ar_tracks(n)),
-    ctx_add_to_playlist_n: |n| format!("إضافة {} إلى قائمة التشغيل", ar_tracks(n)),
-    ctx_add_to_queue_n: |n| format!("أضف {} إلى قائمة الانتظار", ar_tracks(n)),
-    ctx_download_n: |n| format!("تنزيل {}", ar_tracks(n)),
-    ctx_remove_from_queue_n: |n| format!("إزالة {} من قائمة الانتظار", ar_tracks(n)),
-    ctx_remove_from_playlist_n: |n| format!("إزالة {} من قائمة التشغيل", ar_tracks(n)),
-    ctx_remove_from_recent_n: |n| format!("إزالة {} من الأخيرة", ar_tracks(n)),
-    ctx_add_to_trashbin_n: |n| format!("إضافة {} إلى سلة المهملات", ar_tracks(n)),
-    ctx_remove_from_trashbin_n: |n| format!("إزالة {} من سلة المهملات", ar_tracks(n)),
+    cache_cleared_n: |n| format!("تم مسح ذاكرة التخزين المؤقت: {}", n_tracks(n)),
+    cache_cleared_for: |n, p| format!("تم مسح ذاكرة التخزين المؤقت من {p}: {}", n_tracks(n)),
+    ctx_add_to_playlist_n: |n| format!("إضافة {} إلى قائمة التشغيل", n_tracks(n)),
+    ctx_add_to_queue_n: |n| format!("أضف {} إلى قائمة الانتظار", n_tracks(n)),
+    ctx_download_n: |n| format!("تنزيل {}", n_tracks(n)),
+    ctx_remove_from_queue_n: |n| format!("إزالة {} من قائمة الانتظار", n_tracks(n)),
+    ctx_remove_from_playlist_n: |n| format!("إزالة {} من قائمة التشغيل", n_tracks(n)),
+    ctx_remove_from_recent_n: |n| format!("إزالة {} من الأخيرة", n_tracks(n)),
+    ctx_add_to_trashbin_n: |n| format!("إضافة {} إلى سلة المهملات", n_tracks(n)),
+    ctx_remove_from_trashbin_n: |n| format!("إزالة {} من سلة المهملات", n_tracks(n)),
     open_in_browser_failed: |e| format!("تعذّر فتح المتصفح: {e}"),
     creating_playlist: |name| format!("إنشاء قائمة التشغيل \"{name}\"..."),
 
@@ -288,7 +289,7 @@ pub const STRINGS: Strings = Strings {
         )
     },
     import_playlists_imported: |n| format!("تم استيراد {} {}", n, arabic(n as u64, "قائمة تشغيل", "قائمتا تشغيل", "قوائم تشغيل", "قائمة تشغيل")),
-    import_imported_into: |n, into| format!("تم استيراد {} إلى {into}", ar_tracks(n)),
+    import_imported_into: |n, into| format!("تم استيراد {} إلى {into}", n_tracks(n)),
     import_no_tracks: "لم يتم العثور على أغانٍ للاستيراد.",
     import_no_match: "لا يوجد ملف يطابق الأنماط.",
     import_bad_file: "تعذّرت قراءة الملف المحدد.",
@@ -369,14 +370,14 @@ pub const STRINGS: Strings = Strings {
     direction: Direction::Rtl,
 };
 
-fn ar_tracks(n: usize) -> String {
+fn n_tracks(n: usize) -> String {
     format!(
         "{n} {}",
         arabic(n as u64, "أغنية", "أغنيتان", "أغاني", "أغنية")
     )
 }
 
-fn ar_plays(n: u64) -> String {
+fn n_plays(n: u64) -> String {
     format!(
         "{} {}",
         crate::util::format_count(n),

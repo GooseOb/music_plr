@@ -323,6 +323,7 @@ pub struct Strings {
     pub max_panes_reached: &'static str,
 
     pub n_saved: fn(usize) -> String,
+    pub n_tracks: fn(usize) -> String,
     pub n_plays: fn(u64) -> String,
     pub search_youtube: &'static str,
     pub search_local: &'static str,
@@ -704,7 +705,7 @@ mod tests {
         ];
         for &lang in INFLECTING {
             let s = lang.strings();
-            let builds: [(&str, Counted); 14] = [
+            let builds: [(&str, Counted); 15] = [
                 ("added", s.added),
                 ("removed_n", s.removed_n),
                 ("added_local", s.added_local),
@@ -719,6 +720,7 @@ mod tests {
                 ("ctx_remove_from_trashbin_n", s.ctx_remove_from_trashbin_n),
                 ("import_playlists_imported", s.import_playlists_imported),
                 ("cache_cleared_n", s.cache_cleared_n),
+                ("n_tracks", s.n_tracks),
             ];
             for (field, build) in builds {
                 assert!(

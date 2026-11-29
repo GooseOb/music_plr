@@ -12,7 +12,11 @@ auto-generated compare link below it.
 
 ### Added
 
-- Shuffle button in the Up Next queue header that randomizes the upcoming tracks.
+- Shuffle button in the Up Next queue header that randomly reorders the queue.
+
+### Changed
+
+- Number of tracks is displayed in local playlist header instead of "Local files", which might've been misleading - tracks are not stored locally.
 
 ## [1.7.0] - 2026-11-23
 

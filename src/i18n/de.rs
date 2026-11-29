@@ -219,20 +219,21 @@ pub const STRINGS: Strings = Strings {
     max_panes_reached: "Maximale Anzahl an Bereichen erreicht",
 
     n_saved: |n| format!("{n} gespeichert"),
-    n_plays: de_plays,
+    n_tracks,
+    n_plays,
     search_youtube: "YouTube Music durchsuchen…",
     search_local: "Suchen…",
     search_provider: |p| format!("{p} durchsuchen…"),
-    added: |n| format!("Hinzugefügt: {}", de_tracks(n)),
-    added_to: |n, to| format!("{to}: {} hinzugefügt", de_tracks(n)),
-    removed_n: |n| format!("Entfernt: {}", de_tracks(n)),
-    removed_from: |n, from| format!("{from}: {} entfernt", de_tracks(n)),
-    skipped_not_on_server: |n| format!("Übersprungen: {} (nicht auf diesem Server)", de_tracks(n)),
-    pasted_into: |n, into| format!("{into}: {} eingefügt", de_tracks(n)),
+    added: |n| format!("Hinzugefügt: {}", n_tracks(n)),
+    added_to: |n, to| format!("{to}: {} hinzugefügt", n_tracks(n)),
+    removed_n: |n| format!("Entfernt: {}", n_tracks(n)),
+    removed_from: |n, from| format!("{from}: {} entfernt", n_tracks(n)),
+    skipped_not_on_server: |n| format!("Übersprungen: {} (nicht auf diesem Server)", n_tracks(n)),
+    pasted_into: |n, into| format!("{into}: {} eingefügt", n_tracks(n)),
     saved_title: |t| format!("\"{t}\" in Bibliothek gespeichert"),
     playlist_created: |n| format!("Wiedergabeliste \"{n}\" erstellt"),
-    added_local: |n| format!("Hinzugefügt: {} (wähle eine Wiedergabeliste zum Ordnen)", de_tracks(n)),
-    downloading_n: |n| format!("Herunterladen von {}…", de_tracks(n)),
+    added_local: |n| format!("Hinzugefügt: {} (wähle eine Wiedergabeliste zum Ordnen)", n_tracks(n)),
+    downloading_n: |n| format!("Herunterladen von {}…", n_tracks(n)),
     resolving_on: |title, p| format!("\"{title}\" wird auf {p} aufgelöst…"),
     resolving_player_client: "Kompatibler Player-Client wird ermittelt…",
     resolved_player_client: |c| format!("Player-Client ermittelt: {c}"),
@@ -254,16 +255,16 @@ pub const STRINGS: Strings = Strings {
     error_tool_missing: "Ein benötigtes Werkzeug fehlt. Installiere yt-dlp.",
     error_parse: "Der Anbieter hat eine unerwartete Antwort geschickt. Versuch es später noch einmal.",
     error_other: "Etwas ist schiefgelaufen.",
-    cache_cleared_n: |n| format!("Cache für {} geleert", de_tracks(n)),
-    cache_cleared_for: |n, p| format!("Cache für {} von {p} geleert", de_tracks(n)),
-    ctx_add_to_playlist_n: |n| format!("{} zur Wiedergabeliste hinzufügen", de_tracks(n)),
-    ctx_add_to_queue_n: |n| format!("{} zur Warteschlange hinzufügen", de_tracks(n)),
-    ctx_download_n: |n| format!("{} herunterladen", de_tracks(n)),
-    ctx_remove_from_queue_n: |n| format!("{} aus der Warteschlange entfernen", de_tracks(n)),
-    ctx_remove_from_playlist_n: |n| format!("{} aus der Wiedergabeliste entfernen", de_tracks(n)),
-    ctx_remove_from_recent_n: |n| format!("{} aus Kürzlich gespielt entfernen", de_tracks(n)),
-    ctx_add_to_trashbin_n: |n| format!("{} zum Papierkorb hinzufügen", de_tracks(n)),
-    ctx_remove_from_trashbin_n: |n| format!("{} aus Papierkorb entfernen", de_tracks(n)),
+    cache_cleared_n: |n| format!("Cache für {} geleert", n_tracks(n)),
+    cache_cleared_for: |n, p| format!("Cache für {} von {p} geleert", n_tracks(n)),
+    ctx_add_to_playlist_n: |n| format!("{} zur Wiedergabeliste hinzufügen", n_tracks(n)),
+    ctx_add_to_queue_n: |n| format!("{} zur Warteschlange hinzufügen", n_tracks(n)),
+    ctx_download_n: |n| format!("{} herunterladen", n_tracks(n)),
+    ctx_remove_from_queue_n: |n| format!("{} aus der Warteschlange entfernen", n_tracks(n)),
+    ctx_remove_from_playlist_n: |n| format!("{} aus der Wiedergabeliste entfernen", n_tracks(n)),
+    ctx_remove_from_recent_n: |n| format!("{} aus Kürzlich gespielt entfernen", n_tracks(n)),
+    ctx_add_to_trashbin_n: |n| format!("{} zum Papierkorb hinzufügen", n_tracks(n)),
+    ctx_remove_from_trashbin_n: |n| format!("{} aus Papierkorb entfernen", n_tracks(n)),
     open_in_browser_failed: |e| format!("Browser konnte nicht geöffnet werden: {e}"),
     creating_playlist: |name| format!("Wiedergabeliste \"{name}\" wird erstellt..."),
 
@@ -290,7 +291,7 @@ pub const STRINGS: Strings = Strings {
         )
     },
     import_playlists_imported: |n| format!("{} {} importiert", n, two(n as u64, "Wiedergabeliste", "Wiedergabelisten")),
-    import_imported_into: |n, into| format!("{} in {} importiert", de_tracks(n), into),
+    import_imported_into: |n, into| format!("{} in {} importiert", n_tracks(n), into),
     import_no_tracks: "Keine Titel zum Importieren gefunden.",
     import_no_match: "Keine Dateien stimmen mit den Mustern überein.",
     import_bad_file: "Die ausgewählte Datei konnte nicht gelesen werden.",
@@ -371,11 +372,11 @@ pub const STRINGS: Strings = Strings {
     direction: Direction::Ltr,
 };
 
-fn de_tracks(n: usize) -> String {
+fn n_tracks(n: usize) -> String {
     format!("{n} Titel")
 }
 
-fn de_plays(n: u64) -> String {
+fn n_plays(n: u64) -> String {
     format!(
         "{} {}",
         crate::util::format_count(n),
