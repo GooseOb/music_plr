@@ -15,7 +15,7 @@ A YouTube/SoundCloud/Bandcamp/Audius search music player with local playback, do
 - **Library** — Save albums, artists, and playlists; browse them from the sidebar.
 - **Artist pages** — Header with stats plus Most popular, Albums, Playlists, and Fans-also-like sections, each with its own provider picker.
 - **Radio** — Song radio and artist radio from search results.
-- **Queue** — Queue panel with Up Next and Recently Played tabs.
+- **Queue** — Queue panel with Up Next and Recently Played tabs, plus a shuffle button that randomizes the upcoming tracks.
 - **Trashbin** — Trash tracks from the context menu; trashed tracks are skipped at track-change time, marked with an icon, and listed in the sidebar Trashbin view.
 - **Split panes** — Split the main view.
 - **Drag & drop** — Drag tracks between views, into the queue, onto playlists (reorder or turn a card into a local playlist), and into the

@@ -7,7 +7,7 @@ use iced::{
 use super::{
     search::{track_page_header, PageThumbnail, PageTitle, TrackPage},
     shared_components::{empty_state, icon_button_delete},
-    styles::{fg_secondary, icon_style_fg_muted, icon_style_fg_secondary},
+    styles::{fg_secondary, icon_style_fg, icon_style_fg_muted},
     theme, view_track_list, Message, MusicPlayer,
 };
 use crate::{
@@ -23,22 +23,23 @@ pub(super) fn view_playlist<'a>(
     pane: PaneId,
     entry: &'a PlaylistEntry,
 ) -> Element<'a, Message, AppTheme> {
+    let tr = player.strings;
     let Some(pl) = player.playlists.playlists.get(entry.index) else {
-        return empty_state(player.strings.playlist_not_found);
+        return empty_state(tr.playlist_not_found);
     };
 
     // The local page mirrors the server playlist page: the same header with
     // the inline name input and the delete action, only without the refresh
     // button — a refetch would ask the server for what this view already
     // holds in the store.
-    let dir = player.strings.direction;
+    let dir = tr.direction;
     let add_local = Button::new(
         dir.row(
             [
                 icons::icon(icons::FOLDER_ICON, theme::ICON_SIZE_MD)
-                    .style(icon_style_fg_secondary())
+                    .style(icon_style_fg())
                     .into(),
-                text(player.strings.add_local)
+                text(tr.add_local)
                     .align_y(alignment::Vertical::Center)
                     .into(),
             ]
@@ -73,7 +74,7 @@ pub(super) fn view_playlist<'a>(
                 value: &pl.name,
                 on_input: Box::new(move |name| Message::RenamePlaylist(entry.index, name)),
             },
-            meta: player.strings.provider(ProviderId::Local),
+            meta: tr.provider(ProviderId::Local),
         },
         None,
         [
@@ -99,16 +100,15 @@ pub(super) fn view_trashbin(player: &MusicPlayer, pane: PaneId) -> Element<'_, M
 }
 
 pub(super) fn view_downloads(player: &MusicPlayer, pane: PaneId) -> Element<'_, Message, AppTheme> {
-    let dir = player.strings.direction;
+    let tr = player.strings;
+    let dir = tr.direction;
     let header = dir
         .row(
             [
                 icons::icon(icons::DOWNLOAD_ICON, theme::ICON_SIZE_MD)
                     .style(icon_style_fg_muted())
                     .into(),
-                text(player.strings.downloaded_tracks)
-                    .style(fg_secondary())
-                    .into(),
+                text(tr.downloaded_tracks).style(fg_secondary()).into(),
             ]
             .into_iter(),
         )
@@ -120,8 +120,8 @@ pub(super) fn view_downloads(player: &MusicPlayer, pane: PaneId) -> Element<'_, 
         LoadState::Ready(tracks) if !tracks.is_empty() => {
             view_track_list(tracks.as_slice(), player, pane, 0)
         }
-        _ => empty_state(player.strings.no_downloaded_tracks),
+        _ => empty_state(tr.no_downloaded_tracks),
     };
 
-    Column::with_children([player.strings.direction.leading(header), track_list]).into()
+    Column::with_children([dir.leading(header), track_list]).into()
 }

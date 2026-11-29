@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use tracing::debug;
 
 use super::{
-    is_main_pane, MusicPlayer, Track, TrackPos, MANUAL_SEARCH_PANE_ID, QUEUE_PANE_ID,
-    RECENT_PANE_ID,
+    is_main_pane, Message, MusicPlayer, Task, Track, TrackPos, MANUAL_SEARCH_PANE_ID,
+    QUEUE_PANE_ID, RECENT_PANE_ID,
 };
 use crate::{
     app::{pane::PaneId, ViewKind},
@@ -132,6 +132,26 @@ impl MusicPlayer {
             .queue
             .set_queue(tracks, self.config.max_recently_played);
         self.skip_trashed_and_play_current();
+    }
+
+    /// Randomize the order of the tracks after the current one, keeping the
+    /// track that is playing in place. The queue is itself the playback order,
+    /// so there is no separate shuffled order to track or restore, and the
+    /// rows visibly move to show the new order. A list search open on the
+    /// queue is re-run because its matched indices moved.
+    pub fn shuffle_queue(&mut self) -> Task<Message> {
+        self.session
+            .queue
+            .shuffle_upcoming(crate::util::random_seed());
+        self.queue_selected_indices.clear();
+        self.save_session();
+        self.track_list_search
+            .as_ref()
+            .filter(|search| search.pane == QUEUE_PANE_ID)
+            .map(|search| search.query.clone())
+            .map_or_else(Task::none, |query| {
+                self.handle_track_list_search_input(query)
+            })
     }
 
     /// Advance past trashed tracks at the queue front without recording them
@@ -583,6 +603,30 @@ mod tests {
         let mut p = player();
         p.play_track_internal(&Track::default(), ProviderId::YouTube);
         assert!(!p.track_loading);
+    }
+
+    fn titled_tracks(count: usize) -> Vec<Track> {
+        (0..count)
+            .map(|i| Track {
+                title: format!("Track {i}"),
+                ..Track::default()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn shuffling_the_queue_keeps_the_current_track_first_and_clears_selection() {
+        let mut p = player();
+        p.session.queue.tracks = titled_tracks(10);
+        p.queue_selected_indices = vec![3];
+
+        let _ = p.shuffle_queue();
+
+        assert_eq!(
+            p.session.queue.current().map(|t| t.title.as_str()),
+            Some("Track 0")
+        );
+        assert!(p.queue_selected_indices.is_empty());
     }
 
     #[test]

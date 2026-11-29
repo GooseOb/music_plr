@@ -1,6 +1,6 @@
 use iced::{
     alignment,
-    widget::{slider, text, Column, Container, Space},
+    widget::{slider, text, Column, Container},
     Element, Length,
 };
 
@@ -102,14 +102,9 @@ pub(super) fn view_playbar<'a>(player: &'a MusicPlayer) -> Element<'a, Message, 
         .on_press(Message::ToggleRepeat);
 
     let liked = player.is_current_track_liked();
-    let like_btn = track.map_or_else(
-        || Space::new().into(),
-        |_| {
-            playbar_toggle_button(icons::HEART_ICON, liked)
-                .on_press(Message::ToggleCurrentTrackLike)
-                .into()
-        },
-    );
+    let like_btn = track.map(|_| {
+        playbar_toggle_button(icons::HEART_ICON, liked).on_press(Message::ToggleCurrentTrackLike)
+    });
 
     let lyrics_open = player.focused_pane().lyrics.is_some();
     let lyrics_btn = playbar_toggle_button(icons::LYRICS_ICON, lyrics_open)
@@ -126,7 +121,7 @@ pub(super) fn view_playbar<'a>(player: &'a MusicPlayer) -> Element<'a, Message, 
                     .width(theme::PLAYBAR_TRACK_INFO_WIDTH)
                     .align_x(dir.align())
                     .into(),
-                like_btn,
+                like_btn.into(),
                 Container::new(elapsed_text).into(),
                 Container::new(controls_and_progress)
                     .width(Length::Fill)

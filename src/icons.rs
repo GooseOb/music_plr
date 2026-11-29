@@ -29,6 +29,7 @@ pub const RADIO_ICON: &[u8] = include_bytes!("../icons/radio.svg");
 pub const REFRESH_ICON: &[u8] = include_bytes!("../icons/refresh.svg");
 pub const REPEAT_ICON: &[u8] = include_bytes!("../icons/repeat.svg");
 pub const SEARCH_ICON: &[u8] = include_bytes!("../icons/search.svg");
+pub const SHUFFLE_ICON: &[u8] = include_bytes!("../icons/shuffle.svg");
 pub const SETTINGS_ICON: &[u8] = include_bytes!("../icons/settings.svg");
 pub const SKIP_BACK_ICON: &[u8] = include_bytes!("../icons/skip-back.svg");
 pub const SKIP_FORWARD_ICON: &[u8] = include_bytes!("../icons/skip-forward.svg");

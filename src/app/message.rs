@@ -324,6 +324,7 @@ pub enum Message {
     SwitchQueueTab(QueueTab),
     RevealNowPlaying,
     ToggleRepeat,
+    ShuffleQueue,
     ShowLyrics(PaneId),
     SetLyricsViewMode(PaneId, crate::app::LyricsViewMode),
     LyricsLineClicked(PaneId, f32),

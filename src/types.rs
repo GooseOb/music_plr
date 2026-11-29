@@ -403,6 +403,15 @@ impl PlayQueue {
         }
     }
 
+    /// Shuffle the tracks after the current one, leaving the current track at
+    /// the front so shuffling the queue never interrupts playback. `seed`
+    /// keeps the result reproducible for tests.
+    pub fn shuffle_upcoming(&mut self, seed: u64) {
+        if let Some(upcoming) = self.tracks.get_mut(1..) {
+            crate::util::shuffle(upcoming, seed);
+        }
+    }
+
     /// Record a track as just-played and push it onto `recently_played`.
     /// Deduplicates by dedup key, keeping most-recent-first. Trims to `max_len`.
     pub fn record_played(&mut self, track: &Track, max_len: usize) {
@@ -569,6 +578,30 @@ mod tests {
         assert!(q.advance());
         assert!(q.current().is_none());
         assert!(!q.advance());
+    }
+
+    #[test]
+    fn shuffle_upcoming_keeps_the_current_track_first() {
+        let mut q = PlayQueue::new();
+        q.tracks = (0..12)
+            .map(|i| make_track(&i.to_string(), &format!("url{i}")))
+            .collect();
+        q.shuffle_upcoming(7);
+
+        assert_eq!(
+            q.current().and_then(|t| t.provider_id(ProviderId::YouTube)),
+            Some("0")
+        );
+        let mut ids: Vec<&str> = q
+            .tracks
+            .iter()
+            .filter_map(|t| t.provider_id(ProviderId::YouTube))
+            .collect();
+        ids.sort_unstable();
+        assert_eq!(
+            ids,
+            ["0", "1", "10", "11", "2", "3", "4", "5", "6", "7", "8", "9"]
+        );
     }
 
     #[test]

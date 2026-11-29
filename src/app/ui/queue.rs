@@ -5,10 +5,10 @@ use iced::{
 };
 
 use super::{
-    shared_components::{empty_state, link_button},
-    styles::{bg_secondary, button_style_panel_item, fg_secondary},
+    shared_components::{empty_state, icon_button, link_button},
+    styles::{bg_secondary, button_style_panel_item, fg_secondary, icon_style_fg},
     track_list::{track_row_layout, view_track_list, view_track_row, virtual_scrollable},
-    Message, MusicPlayer,
+    track_list_search, Message, MusicPlayer,
 };
 use crate::{
     app::{
@@ -17,6 +17,7 @@ use crate::{
         ui::styles::{fg_accent, icon_style_tab},
         ViewKind,
     },
+    i18n::Strings,
     icons,
     theme::{self, AppTheme},
     types::QueueTab,
@@ -33,23 +34,18 @@ pub(super) fn view_queue_panel(player: &MusicPlayer) -> Element<'_, Message, App
         .width(Length::Fill)
         .style(bg_secondary());
 
-    let track_list_search = match &player.track_list_search {
-        Some(fs) if !is_main_pane(fs.pane) => {
-            super::track_list_search::view_track_list_search(player, fs)
-        }
-        _ => Space::new().into(),
-    };
+    let list_search = track_list_search::track_list_search(player, |owner| !is_main_pane(owner));
 
     let view = match player.session.queue.queue_tab {
         QueueTab::Queue => view_queue_tab(player),
         QueueTab::RecentlyPlayed => view_recently_played_tab(player),
     };
 
-    Container::new(Column::with_children([
-        tab_bar.into(),
-        track_list_search,
-        view,
-    ]))
+    Container::new(Column::with_children(
+        std::iter::once(tab_bar.into())
+            .chain(list_search)
+            .chain([view]),
+    ))
     .width(queue_width)
     .style(bg_secondary())
     .into()
@@ -135,36 +131,51 @@ fn view_queue_tab(player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
         bottom: theme::SPACING_XS,
         left: theme::SPACING_MD,
     };
-    let dir = player.strings.direction;
-    let now_playing_header: Element<'_, Message, AppTheme> = match player
+    let tr = player.strings;
+    let dir = tr.direction;
+    let now_playing_header = player
         .session
         .now_playing_from
         .as_ref()
-        .and_then(|v| now_playing_source_label(&v.kind, player.strings))
-    {
-        Some(source) => dir
-            .row(
-                [
-                    section_text(player.strings.now_playing_from),
-                    link_button(text(source).size(theme::TEXT_SIZE_XS))
-                        .on_press(Message::RevealNowPlaying)
-                        .into(),
-                ]
-                .into_iter(),
-            )
-            .spacing(theme::SPACING_XS)
-            .padding(NOW_PLAYING_PADDING)
-            .align_y(alignment::Vertical::Center)
-            .into(),
-        None => Container::new(section_text(player.strings.now_playing))
-            .padding(NOW_PLAYING_PADDING)
-            .width(Length::Fill)
-            .align_x(player.strings.direction.align())
-            .into(),
-    };
+        .and_then(|v| now_playing_source_label(&v.kind, tr))
+        .map_or_else(
+            || {
+                Container::new(section_text(tr.now_playing))
+                    .padding(NOW_PLAYING_PADDING)
+                    .width(Length::Fill)
+                    .align_x(dir.align())
+                    .into()
+            },
+            |source| {
+                dir.row(
+                    [
+                        section_text(tr.now_playing_from),
+                        link_button(text(source).size(theme::TEXT_SIZE_XS))
+                            .on_press(Message::RevealNowPlaying)
+                            .into(),
+                    ]
+                    .into_iter(),
+                )
+                .spacing(theme::SPACING_XS)
+                .padding(NOW_PLAYING_PADDING)
+                .align_y(alignment::Vertical::Center)
+                .into()
+            },
+        );
 
-    let now_playing_row: Element<'_, Message, AppTheme> =
-        if let Some(track) = player.session.queue.current() {
+    let now_playing_row = player.session.queue.current().map_or_else(
+        || {
+            Container::new(
+                text(tr.no_track_playing)
+                    .size(theme::TEXT_SIZE_SM)
+                    .style(fg_secondary()),
+            )
+            .padding(theme::SPACING_MD)
+            .width(Length::Fill)
+            .align_x(dir.align())
+            .into()
+        },
+        |track| {
             Container::new(track_row_layout(
                 Space::new().into(),
                 track,
@@ -174,22 +185,8 @@ fn view_queue_tab(player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
             ))
             .height(theme::ROW_HEIGHT)
             .into()
-        } else {
-            Container::new(
-                text(player.strings.no_track_playing)
-                    .size(theme::TEXT_SIZE_SM)
-                    .style(fg_secondary()),
-            )
-            .padding(theme::SPACING_MD)
-            .width(Length::Fill)
-            .align_x(player.strings.direction.align())
-            .into()
-        };
-
-    let up_next_header = Container::new(section_text(player.strings.up_next))
-        .padding([theme::SPACING_SM, theme::SPACING_MD])
-        .width(Length::Fill)
-        .align_x(player.strings.direction.align());
+        },
+    );
 
     let offset = 1;
     let upcoming = if offset <= player.session.queue.tracks.len() {
@@ -200,13 +197,13 @@ fn view_queue_tab(player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
 
     let up_next: Element<'_, Message, AppTheme> = if upcoming.is_empty() {
         Container::new(
-            text(player.strings.no_more_tracks_in_queue)
+            text(tr.no_more_tracks_in_queue)
                 .size(theme::TEXT_SIZE_SM)
                 .style(fg_secondary()),
         )
         .padding(theme::SPACING_MD)
         .width(Length::Fill)
-        .align_x(player.strings.direction.align())
+        .align_x(dir.align())
         .into()
     } else {
         view_track_list(upcoming, player, QUEUE_PANE_ID, offset)
@@ -223,12 +220,38 @@ fn view_queue_tab(player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
                 snap: true,
             })
             .into(),
-        up_next_header.into(),
+        up_next_header(tr, upcoming.len() > 1),
         up_next,
     ])
     .width(Length::Fill)
     .height(Length::Fill)
-    .align_x(player.strings.direction.align())
+    .align_x(dir.align())
+    .into()
+}
+
+fn up_next_header(tr: &Strings, can_shuffle: bool) -> Element<'_, Message, AppTheme> {
+    let up_next_text = text(tr.up_next).style(fg_accent()).into();
+    Container::new(if can_shuffle {
+        tr.direction
+            .row(
+                [
+                    up_next_text,
+                    Space::new().width(Length::Fill).into(),
+                    icon_button(icons::SHUFFLE_ICON, theme::ICON_SIZE_SM, icon_style_fg())
+                        .on_press(Message::ShuffleQueue)
+                        .into(),
+                ]
+                .into_iter(),
+            )
+            .spacing(theme::SPACING_XS)
+            .align_y(alignment::Vertical::Center)
+            .into()
+    } else {
+        up_next_text
+    })
+    .align_x(tr.direction.align())
+    .padding([theme::SPACING_XS, theme::SPACING_MD])
+    .width(Length::Fill)
     .into()
 }
 

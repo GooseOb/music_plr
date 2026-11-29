@@ -321,6 +321,38 @@ pub fn remove_at<T>(list: &mut Vec<T>, indices: &[usize]) -> usize {
     original - list.len()
 }
 
+/// Shuffle `items` in place (Fisher–Yates) with a deterministic generator
+/// seeded by `seed`. The queue's shuffle button uses it so playback order
+/// needs no `rand` dependency; tests pass a fixed seed.
+pub fn shuffle<T>(items: &mut [T], seed: u64) {
+    let mut rng = SplitMix64(seed);
+    for i in (1..items.len()).rev() {
+        let j = (rng.next() % (i as u64 + 1)) as usize;
+        items.swap(i, j);
+    }
+}
+
+/// Seed material for [`shuffle`]: the wall clock in nanoseconds, so each
+/// click draws a fresh order.
+pub fn random_seed() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos() as u64)
+}
+
+/// `SplitMix64`: a tiny well-distributed generator, enough for shuffle order.
+struct SplitMix64(u64);
+
+impl SplitMix64 {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+}
+
 /// Move the items at `indices` to `drop_idx`, returning the resolved
 /// insertion point and the number of moved items. `indices` must be sorted
 /// ascending (removal runs it in reverse; release builds don't check).
@@ -573,6 +605,33 @@ mod tests {
         let mut v = vec![0, 1, 2, 3, 4];
         assert_eq!(remove_at(&mut v, &[3, 0, 3, 99]), 2);
         assert_eq!(v, vec![1, 2, 4]);
+    }
+
+    #[test]
+    fn shuffle_permutes_and_is_seed_stable() {
+        let mut items: Vec<usize> = (0..32).collect();
+        shuffle(&mut items, 42);
+        let mut sorted = items.clone();
+        sorted.sort_unstable();
+        assert_eq!(sorted, (0..32).collect::<Vec<_>>());
+        assert_ne!(items, (0..32).collect::<Vec<_>>());
+
+        let mut same: Vec<usize> = (0..32).collect();
+        shuffle(&mut same, 42);
+        assert_eq!(items, same);
+
+        let mut other: Vec<usize> = (0..32).collect();
+        shuffle(&mut other, 43);
+        assert_ne!(items, other);
+    }
+
+    #[test]
+    fn shuffle_leaves_tiny_lists_alone() {
+        let mut empty: [u8; 0] = [];
+        shuffle(&mut empty, 7);
+        let mut one = [9u8];
+        shuffle(&mut one, 7);
+        assert_eq!(one, [9]);
     }
 
     #[test]

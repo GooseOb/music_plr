@@ -10,6 +10,10 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+### Added
+
+- Shuffle button in the Up Next queue header that randomizes the upcoming tracks.
+
 ## [1.7.0] - 2026-11-23
 
 ### Added

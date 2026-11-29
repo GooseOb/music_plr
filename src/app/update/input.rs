@@ -702,7 +702,7 @@ impl MusicPlayer {
     /// live query. The hovered track is re-anchored to the closest match
     /// (kept as-is when it still matches) so the current occurrence follows
     /// the query, and the new current is scrolled into view.
-    pub(crate) fn handle_track_list_search_input(&mut self, query: &str) -> Task<Message> {
+    pub(crate) fn handle_track_list_search_input(&mut self, query: String) -> Task<Message> {
         let pane = match &self.track_list_search {
             Some(fs) => fs.pane,
             None => return Task::none(),
@@ -712,7 +712,7 @@ impl MusicPlayer {
             RECENT_PANE_ID => self.session.queue.recently_played.as_slices().0,
             _ => self.view_tracks_in(pane),
         };
-        let needle = crate::util::FuzzyQuery::new(query);
+        let needle = crate::util::FuzzyQuery::new(&query);
         let matches: Vec<usize> = tracks
             .iter()
             .enumerate()
@@ -722,7 +722,7 @@ impl MusicPlayer {
             .map(|(i, _)| i)
             .collect();
         let fs = self.track_list_search.as_mut().expect("checked above");
-        fs.query = query.to_string();
+        fs.query = query;
         fs.matches = matches;
         let from = match self.drag.hovered_track() {
             Some(h) if h.pane == pane => h.index,

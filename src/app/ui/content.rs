@@ -1,4 +1,4 @@
-use iced::widget::{Column, Space};
+use iced::widget::Column;
 
 use super::{
     artist, home, lyrics, playlist, search, settings, track_list_search, Element, Message,
@@ -13,10 +13,7 @@ pub(super) fn view_main_content(
     player: &MusicPlayer,
     pane: PaneId,
 ) -> Element<'_, Message, AppTheme> {
-    let track_list_search = match &player.track_list_search {
-        Some(fs) if fs.pane == pane => track_list_search::view_track_list_search(player, fs),
-        _ => Space::new().into(),
-    };
+    let list_search = track_list_search::track_list_search(player, |owner| owner == pane);
 
     let view = if let Some(lyrics_state) = player.pane(pane).lyrics.as_ref() {
         lyrics::view_lyrics(player, pane, lyrics_state)
@@ -53,10 +50,10 @@ pub(super) fn view_main_content(
         }
     };
 
-    Column::with_children([
-        search::view_search_bar(player, pane),
-        track_list_search,
-        view,
-    ])
+    Column::with_children(
+        std::iter::once(search::view_search_bar(player, pane))
+            .chain(list_search)
+            .chain([view]),
+    )
     .into()
 }

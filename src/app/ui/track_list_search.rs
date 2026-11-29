@@ -9,14 +9,19 @@ use super::{
     styles::{fg_secondary, icon_style_fg},
     theme, Message, MusicPlayer,
 };
-use crate::{app::TrackListSearch, icons, theme::AppTheme};
+use crate::{app::pane::PaneId, icons, theme::AppTheme};
 
 pub const TRACK_LIST_SEARCH_ID: Id = Id::new("track_list_search_input");
 
-pub(super) fn view_track_list_search<'a>(
-    player: &'a MusicPlayer,
-    fs: &'a TrackListSearch,
-) -> Element<'a, Message, AppTheme> {
+pub(super) fn track_list_search(
+    player: &MusicPlayer,
+    belongs: impl Fn(PaneId) -> bool,
+) -> Option<Element<'_, Message, AppTheme>> {
+    let fs = player
+        .track_list_search
+        .as_ref()
+        .filter(|fs| belongs(fs.pane))?;
+
     let count = (player.strings.list_match_pos)(
         player.track_list_match_position().unwrap_or(0),
         fs.matches.len(),
@@ -55,7 +60,9 @@ pub(super) fn view_track_list_search<'a>(
         .spacing(theme::SPACING_SM)
         .align_y(alignment::Vertical::Center);
 
-    Container::new(bar)
-        .padding([theme::SPACING_SM, theme::SPACING_MD])
-        .into()
+    Some(
+        Container::new(bar)
+            .padding([theme::SPACING_SM, theme::SPACING_MD])
+            .into(),
+    )
 }

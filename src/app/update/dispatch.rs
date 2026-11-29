@@ -541,7 +541,7 @@ impl crate::app::MusicPlayer {
                 Task::none()
             }
             Message::OpenAndPlayPlaylist(index) => self.handle_open_and_play_playlist(index),
-            Message::TrackListSearchInput(query) => self.handle_track_list_search_input(&query),
+            Message::TrackListSearchInput(query) => self.handle_track_list_search_input(query),
             Message::TrackListSearchNext => self.handle_track_list_search_step(1),
             Message::TrackListSearchPrev => self.handle_track_list_search_step(-1),
             Message::TrackListSearchClose => {
@@ -562,6 +562,7 @@ impl crate::app::MusicPlayer {
                 self.save_session();
                 Task::none()
             }
+            Message::ShuffleQueue => self.shuffle_queue(),
             Message::ShowLyrics(pane) => self.handle_show_lyrics(pane),
             Message::RevealNowPlaying => self.handle_reveal_now_playing(),
             Message::SetLyricsViewMode(pane, mode) => self.set_lyrics_view_mode(pane, mode),
