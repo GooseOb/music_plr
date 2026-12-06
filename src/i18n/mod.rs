@@ -24,6 +24,7 @@ pub mod ja;
 pub mod pl;
 pub mod pt_br;
 pub mod ru;
+pub mod sv;
 pub mod uk;
 pub mod zh_cn;
 
@@ -106,6 +107,7 @@ languages! {
     Pl => ("Polski", pl, "pl"),
     PtBr => ("Português (Brasil)", pt_br, "pt"),
     Ru => ("Русский", ru, "ru"),
+    Sv => ("Svenska", sv, "sv"),
     Uk => ("Українська", uk, "uk"),
     ZhCn => ("简体中文", zh_cn, "zh"),
 }

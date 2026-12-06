@@ -62,7 +62,7 @@ Extract the `.app.tar.gz` and drag `Goosemusic.app` to your Applications folder.
 
 ## Supported languages
 
-English (`en`), Polski (`pl`), Español (`es`), Português (Brasil) (`pt_br`), 简体中文 (`zh_cn`), العربية (`ar`), Беларуская (`be`), Français (`fr`), Deutsch (`de`), 日本語 (`ja`), Русский (`ru`), हिन्दी (`hi`), Українська (`uk`).
+English (`en`), Polski (`pl`), Español (`es`), Português (Brasil) (`pt_br`), 简体中文 (`zh_cn`), العربية (`ar`), Беларуская (`be`), Français (`fr`), Deutsch (`de`), 日本語 (`ja`), Русский (`ru`), हिन्दी (`hi`), Українська (`uk`), Svenska (`sv`).
 
 Pick a language from the in-app **Settings** view. To add one, copy `src/i18n/en.rs` to a new module, translate the strings, and append one entry to the `languages!` macro in `src/i18n/mod.rs` — the `Language` enum and picker are generated from that list.
 
@@ -73,7 +73,7 @@ Pick a language from the in-app **Settings** view. To add one, copy `src/i18n/en
 - **Rust** (stable, edition 2021)
 - **yt-dlp** — YouTube audio streaming, downloads, and search pagination
 - **D-Bus** session bus (Linux) — for MPRIS
-- Network access — lyrics fetch live from [LRCLib](https://lrclib.net), [Genius](https://genius.com), and [NetEase Cloud Music](https://music.163.com) (no keys)
+- Network access — streaming/downloading non-cached tracks and lyrics from [LRCLib](https://lrclib.net), [Genius](https://genius.com), and [NetEase Cloud Music](https://music.163.com) (no keys)
 
 ```sh
 cargo build

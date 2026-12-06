@@ -10,8 +10,11 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-06
+
 ### Added
 
+- Swedish translation.
 - Command palette: `=` mode for setting any value, mode markers and `Tab` cycling, fuzzy ranking, recent commands, and saved query history.
 - Like/unlike in the track context menu.
 - Seven more palette commands: shuffle queue, reveal now playing, create playlist, refresh Home and server playlists, next provider and next scope.
@@ -297,7 +300,8 @@ Plain lyrics are now displayed correctly when synced lyrics are not available.
 - Clearing non-main list selection on navigation.
 - Selection ordering; Ctrl+C / Ctrl+V now respect the hovered list.
 
-[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.7.2...HEAD
+[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.8.0...HEAD
+[1.7.3]: https://github.com/GooseOb/music_plr/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/GooseOb/music_plr/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/GooseOb/music_plr/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/GooseOb/music_plr/compare/v1.6.1...v1.7.0
