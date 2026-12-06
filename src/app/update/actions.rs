@@ -1213,9 +1213,11 @@ mod tests {
         // The library entry comes off the same view the card click opens.
         let _ = p.update(Message::CardMenuToggleLibrary);
         assert!(p.dialog.is_none());
-        assert!(p
-            .library
-            .contains(crate::data::library::LibraryKind::Album, "a1"));
+        assert!(p.library.contains(
+            crate::data::library::LibraryKind::Album,
+            ProviderId::YouTube,
+            "a1",
+        ));
     }
 
     #[test]

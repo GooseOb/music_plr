@@ -14,6 +14,19 @@ use crate::{
     types::QueueTab,
 };
 
+fn matching_tracks<'a>(
+    tracks: impl Iterator<Item = (usize, &'a Track)>,
+    needle: &crate::util::FuzzyQuery,
+) -> Vec<usize> {
+    tracks
+        .filter(|(_, track)| {
+            needle.matches(&track.title)
+                || track.artists.iter().any(|artist| needle.matches(artist))
+        })
+        .map(|(index, _)| index)
+        .collect()
+}
+
 /// The next index in a menu list of `count` entries, wrapping at both ends;
 /// an unfocused list starts at the end nearest the direction. `None` when
 /// there is nothing to step through.
@@ -543,7 +556,8 @@ impl MusicPlayer {
         } else {
             pane
         };
-        if self.track_count_in(target) == 0
+        let count = self.track_count_in(target);
+        if count <= pane_first_index(target)
             || self.drag.hovered_track().is_some_and(|p| p.pane == target)
         {
             return Task::none();
@@ -551,7 +565,7 @@ impl MusicPlayer {
         let index = self
             .drag
             .recall_focus(target)
-            .clamp(pane_first_index(target), self.track_count_in(target) - 1);
+            .clamp(pane_first_index(target), count - 1);
         self.move_hovered(TrackPos::new(index, target))
     }
 
@@ -590,10 +604,10 @@ impl MusicPlayer {
     fn step_hovered_track(&mut self, dir: isize) -> Task<Message> {
         let list = self.hovered_pane();
         let count = self.track_count_in(list);
-        if count == 0 {
+        let first = pane_first_index(list);
+        if count <= first {
             return Task::none();
         }
-        let first = pane_first_index(list);
         let new_idx = match self.focused_hovered_track() {
             Some(pos) if pos.pane == list => {
                 let span = count - first;
@@ -707,20 +721,15 @@ impl MusicPlayer {
             Some(fs) => fs.pane,
             None => return Task::none(),
         };
-        let tracks: &[Track] = match pane {
-            QUEUE_PANE_ID => &self.session.queue.tracks,
-            RECENT_PANE_ID => self.session.queue.recently_played.as_slices().0,
-            _ => self.view_tracks_in(pane),
-        };
         let needle = crate::util::FuzzyQuery::new(&query);
-        let matches: Vec<usize> = tracks
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| {
-                needle.matches(&t.title) || t.artists.iter().any(|artist| needle.matches(artist))
-            })
-            .map(|(i, _)| i)
-            .collect();
+        let matches = match pane {
+            QUEUE_PANE_ID => matching_tracks(self.session.queue.tracks.iter().enumerate(), &needle),
+            RECENT_PANE_ID => matching_tracks(
+                self.session.queue.recently_played.iter().enumerate(),
+                &needle,
+            ),
+            _ => matching_tracks(self.view_tracks_in(pane).iter().enumerate(), &needle),
+        };
         let fs = self.track_list_search.as_mut().expect("checked above");
         fs.query = query;
         fs.matches = matches;
@@ -857,6 +866,68 @@ mod tests {
         let _ = p.update(Message::Shortcut(Shortcut::CycleQueueTab));
         assert!(p.session.show_queue);
         assert_eq!(p.session.queue.queue_tab, QueueTab::RecentlyPlayed);
+    }
+
+    #[test]
+    fn focusing_a_one_track_queue_does_not_panic() {
+        let mut p = player();
+        p.session.show_queue = true;
+        p.session.queue.tracks = vec![track("q")];
+
+        let _ = p.toggle_keyboard_list();
+
+        assert!(p.drag.hovered_track().is_none());
+    }
+
+    #[test]
+    fn track_list_search_sees_the_whole_wrapped_recent_deque() {
+        use std::collections::VecDeque;
+
+        let mut p = player();
+        let named = |title: &str| Track {
+            title: title.to_string(),
+            artists: Vec::new(),
+            ..track(title)
+        };
+        let mut recent = VecDeque::with_capacity(4);
+        for title in [
+            "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf",
+        ] {
+            recent.push_back(named(title));
+        }
+        for _ in 0..3 {
+            recent.pop_front();
+        }
+        for title in ["Hotel", "India", "Juliet"] {
+            recent.push_back(named(title));
+        }
+        assert!(!recent.as_slices().1.is_empty());
+        p.session.queue.recently_played = recent;
+        p.track_list_search = Some(TrackListSearch {
+            pane: RECENT_PANE_ID,
+            query: String::new(),
+            matches: Vec::new(),
+        });
+
+        let _ = p.handle_track_list_search_input("India".into());
+
+        assert_eq!(p.track_list_search.as_ref().unwrap().matches, [5]);
+    }
+
+    #[test]
+    fn stepping_a_shrunk_queue_does_not_panic() {
+        let mut p = player();
+        p.session.queue.tracks = vec![track("1"), track("2"), track("3")];
+        p.drag
+            .set_hovered(HoverTarget::Track(TrackPos::new(2, QUEUE_PANE_ID)));
+        p.session.queue.tracks = vec![track("1")];
+
+        let _ = p.step_hovered_track(1);
+
+        assert_eq!(
+            p.drag.hovered_track(),
+            Some(TrackPos::new(2, QUEUE_PANE_ID))
+        );
     }
 
     #[test]

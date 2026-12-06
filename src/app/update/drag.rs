@@ -300,10 +300,7 @@ impl MusicPlayer {
             Some(DropTarget::Playlist(i)) => (self.bounds.sidebar.as_ref()?, *i),
             Some(DropTarget::Library(i)) => (self.bounds.library.as_ref()?, *i),
             Some(DropTarget::PlaylistReorder { to, .. }) => (self.bounds.sidebar.as_ref()?, *to),
-            Some(DropTarget::Track(pos)) => {
-                if pos.pane == RECENT_PANE_ID {
-                    return None;
-                }
+            Some(DropTarget::Track(pos)) if pos.pane == RECENT_PANE_ID => {
                 let geo = if pos.pane == QUEUE_PANE_ID {
                     self.bounds.queue.as_ref()?
                 } else {
@@ -315,12 +312,7 @@ impl MusicPlayer {
             // that row (handled in the sidebar view) rather than drawing an
             // insertion line, so it produces no indicator rect. A card over a
             // server's playlist list highlights that provider's group header.
-            Some(
-                DropTarget::PlaylistAdd(_)
-                | DropTarget::ServerPlaylist(_)
-                | DropTarget::ServerPlaylistCreate(_),
-            )
-            | None => return None,
+            _ => return None,
         };
 
         // Virtualized (queue/active) lists leave `geo.rows` empty, so their
@@ -579,13 +571,8 @@ impl MusicPlayer {
         match target {
             DropTarget::Playlist(idx) => self.create_playlist_from_card(&item, *idx),
             DropTarget::Library(idx) => {
-                if self.library.contains(item.kind, &item.id) {
-                    if let Some(from) = self
-                        .library
-                        .items
-                        .iter()
-                        .position(|it| it.kind == item.kind && it.id == item.id)
-                    {
+                if self.library.contains(item.kind, item.provider, &item.id) {
+                    if let Some(from) = self.library.position(item.kind, item.provider, &item.id) {
                         // Adjust for the removed row so the indicator position
                         // maps to the post-removal list.
                         let to = if *idx > from { *idx - 1 } else { *idx };
@@ -628,7 +615,7 @@ impl MusicPlayer {
             rid,
             provider,
             move || crate::providers::browse(provider, &id, kind_str),
-            move |(tracks, _)| BackendResult::CardPlaylistReady(idx, name, tracks),
+            move |(tracks, _)| BackendResult::CardPlaylistReady(name, tracks),
             tx,
         );
 

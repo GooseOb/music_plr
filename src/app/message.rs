@@ -56,7 +56,7 @@ pub enum BackendResult {
         crate::lyrics::LyricsProvider,
     ),
     NormalizationComputed(String, f32),
-    CardPlaylistReady(usize, String, Vec<Track>),
+    CardPlaylistReady(String, Vec<Track>),
     /// An artist id was resolved on `provider` (by name) for the page that
     /// issued request `rid`; cached into the page's known provider ids.
     ArtistIdResolved {

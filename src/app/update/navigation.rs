@@ -203,6 +203,11 @@ impl MusicPlayer {
         fork.id = new_id;
         fork.show_search_history = false;
         fork.last_filtered_history = Vec::new();
+        // The fork clones the source's live history entry, including its
+        // request id. Give it a distinct one so late results route to the
+        // pane that issued them instead of an arbitrary one.
+        let next = self.request_ids.next();
+        fork.view_data_mut().request_id = next;
         self.session.panes.insert(new_id, fork);
         self.session.root.split_leaf(pane, new_id, dir);
         self.session.focused = new_id;
@@ -548,6 +553,19 @@ mod tests {
         assert_eq!(p.session.root.leaf_count(), 1);
         assert_eq!(p.session.focused, pane);
         assert!(matches!(p.view_data().kind, ViewKind::Playlist(_)));
+    }
+
+    #[test]
+    fn split_gives_the_fork_its_own_request_id() {
+        let mut p = player();
+        let pane = p.session.focused;
+        let rid = p.slot_request_id(pane);
+
+        let _ = p.split_pane(pane, SplitDir::Horizontal);
+        let fork = p.session.focused;
+
+        assert_eq!(p.view_data_in(pane).request_id, rid);
+        assert_ne!(p.view_data_in(fork).request_id, rid);
     }
 
     #[test]

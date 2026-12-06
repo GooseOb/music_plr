@@ -477,7 +477,7 @@ impl CardMenuState {
     /// `ToggleLibrary` reads ("Add" vs "Remove").
     pub fn saved(&self, library: &LibraryStore) -> bool {
         let card = self.card();
-        library.contains(card.kind, card.id)
+        library.contains(card.kind, card.provider, card.id)
     }
 
     /// The visible entries of the card menu, in order. "Open in browser" needs

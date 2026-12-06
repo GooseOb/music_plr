@@ -176,12 +176,8 @@ impl StreamCache {
         let mut removed = 0;
         let mut index_changed = false;
         for (provider, id) in entries {
-            let entry = self.index.entries.remove(&provider.cache_key(id));
-            let had_entry = entry.is_some();
-            if let Some(entry) = entry {
-                self.current_total = self.current_total.saturating_sub(entry.size_bytes);
-                index_changed = true;
-            }
+            let had_entry = self.forget_entry(&provider.cache_key(id));
+            index_changed |= had_entry;
             let removed_file = std::fs::remove_file(Self::path_for(provider, id)).is_ok();
             if had_entry || removed_file {
                 removed += 1;
@@ -213,6 +209,37 @@ impl StreamCache {
         self.index.entries.contains_key(&provider.cache_key(id))
     }
 
+    fn forget_entry(&mut self, key: &str) -> bool {
+        if let Some(entry) = self.index.entries.remove(key) {
+            self.current_total = self.current_total.saturating_sub(entry.size_bytes);
+            true
+        } else {
+            false
+        }
+    }
+
+    fn record_entry(&mut self, key: String, size: u64, now: u64) {
+        if let Some(entry) = self.index.entries.get_mut(&key) {
+            let previous = entry.size_bytes;
+            entry.size_bytes = size;
+            entry.last_accessed = now;
+            if size >= previous {
+                self.current_total = self.current_total.saturating_add(size - previous);
+            } else {
+                self.current_total = self.current_total.saturating_sub(previous - size);
+            }
+        } else {
+            self.index.entries.insert(
+                key,
+                CacheEntry {
+                    size_bytes: size,
+                    last_accessed: now,
+                },
+            );
+            self.current_total = self.current_total.saturating_add(size);
+        }
+    }
+
     pub fn insert(&mut self, provider: ProviderId, id: &str) -> bool {
         let key = provider.cache_key(id);
         let path = Self::path_for(provider, id);
@@ -222,22 +249,12 @@ impl StreamCache {
         let size = path.metadata().map_or(0, |m| m.len());
         if size < 4096 {
             let _ = std::fs::remove_file(&path);
+            if self.forget_entry(&key) {
+                self.save();
+            }
             return false;
         }
-        let now = now_secs();
-        if let Some(entry) = self.index.entries.get_mut(&key) {
-            entry.last_accessed = now;
-            self.save();
-            return true;
-        }
-        self.index.entries.insert(
-            key,
-            CacheEntry {
-                size_bytes: size,
-                last_accessed: now,
-            },
-        );
-        self.current_total += size;
+        self.record_entry(key, size, now_secs());
         self.evict();
         self.save();
         true
@@ -377,5 +394,60 @@ mod tests {
             .file_name()
             .and_then(|name| name.to_str())
             .is_some_and(|name| !name.contains('/')));
+    }
+
+    fn empty_cache(max_size_bytes: u64) -> StreamCache {
+        StreamCache {
+            max_size_bytes,
+            index_path: PathBuf::new(),
+            index: CacheIndex::default(),
+            current_total: 0,
+        }
+    }
+
+    #[test]
+    fn reinserting_a_key_refreshes_its_recorded_size() {
+        let key = ProviderId::YouTube.cache_key("abc");
+        let mut cache = empty_cache(u64::MAX);
+
+        cache.record_entry(key.clone(), 10_000, 1);
+        assert_eq!(cache.used_bytes(), 10_000);
+
+        cache.record_entry(key.clone(), 25_000, 2);
+        assert_eq!(cache.used_bytes(), 25_000);
+        assert_eq!(cache.index.entries[&key].size_bytes, 25_000);
+        assert_eq!(cache.index.entries[&key].last_accessed, 2);
+
+        cache.record_entry(key.clone(), 5_000, 3);
+        assert_eq!(cache.used_bytes(), 5_000);
+        assert_eq!(cache.index.entries.len(), 1);
+    }
+
+    #[test]
+    fn forgetting_an_entry_adjusts_the_total() {
+        let key = ProviderId::YouTube.cache_key("abc");
+        let mut cache = empty_cache(u64::MAX);
+        cache.record_entry(key.clone(), 10_000, 1);
+
+        assert!(cache.forget_entry(&key));
+        assert!(!cache.forget_entry(&key));
+        assert_eq!(cache.used_bytes(), 0);
+        assert!(cache.index.entries.is_empty());
+    }
+
+    #[test]
+    fn eviction_uses_the_refreshed_size() {
+        let stale = ProviderId::YouTube.cache_key("old");
+        let fresh = ProviderId::YouTube.cache_key("new");
+        let mut cache = empty_cache(20_000);
+
+        cache.record_entry(stale.clone(), 10_000, 1);
+        cache.record_entry(stale.clone(), 18_000, 2);
+        cache.record_entry(fresh.clone(), 15_000, 3);
+        cache.evict();
+
+        assert!(!cache.index.entries.contains_key(&stale));
+        assert!(cache.index.entries.contains_key(&fresh));
+        assert_eq!(cache.used_bytes(), 15_000);
     }
 }

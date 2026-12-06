@@ -126,25 +126,33 @@ impl JsonStore for LibraryStore {
 }
 
 impl LibraryStore {
-    /// Whether an item with the given `kind` and `id` is already saved.
-    pub fn contains(&self, kind: LibraryKind, id: &str) -> bool {
-        self.items.iter().any(|it| it.kind == kind && it.id == id)
+    /// Position of the item with the given identity, if saved.
+    pub fn position(&self, kind: LibraryKind, provider: ProviderId, id: &str) -> Option<usize> {
+        self.items
+            .iter()
+            .position(|it| it.kind == kind && it.provider == provider && it.id == id)
     }
 
-    /// Save an item, replacing any existing one with the same kind+id.
-    /// No-op if it is already present (so repeated saves are idempotent).
+    /// Whether an item with the given identity is already saved.
+    pub fn contains(&self, kind: LibraryKind, provider: ProviderId, id: &str) -> bool {
+        self.position(kind, provider, id).is_some()
+    }
+
+    /// Save an item. No-op if it is already present (so repeated saves are
+    /// idempotent).
     pub fn add(&mut self, item: Card) {
-        if !self.contains(item.kind, &item.id) {
+        if !self.contains(item.kind, item.provider, &item.id) {
             self.items.push(item);
             self.save_to_disk();
         }
     }
 
-    /// Remove the item with the given kind+id. Returns true if something was
+    /// Remove the item with the given identity. Returns true if something was
     /// removed.
-    pub fn remove(&mut self, kind: LibraryKind, id: &str) -> bool {
+    pub fn remove(&mut self, kind: LibraryKind, provider: ProviderId, id: &str) -> bool {
         let before = self.items.len();
-        self.items.retain(|it| !(it.kind == kind && it.id == id));
+        self.items
+            .retain(|it| !(it.kind == kind && it.provider == provider && it.id == id));
         let removed = self.items.len() != before;
         if removed {
             self.save_to_disk();
@@ -152,10 +160,10 @@ impl LibraryStore {
         removed
     }
 
-    /// Insert an item at `pos` (clamped), skipping it if an identical kind+id
+    /// Insert an item at `pos` (clamped), skipping it if the same identity
     /// already exists. Persists to disk.
     pub fn insert(&mut self, item: Card, pos: usize) {
-        if self.contains(item.kind, &item.id) {
+        if self.contains(item.kind, item.provider, &item.id) {
             return;
         }
         let pos = pos.min(self.items.len());
@@ -183,15 +191,19 @@ impl LibraryStore {
 mod tests {
     use super::*;
 
-    fn item(kind: LibraryKind, id: &str) -> Card {
+    fn item_for(kind: LibraryKind, provider: ProviderId, id: &str) -> Card {
         Arc::new(LibraryItem {
             kind,
             id: id.to_string(),
             title: format!("Title {id}"),
             thumbnail: String::new(),
-            provider: ProviderId::default(),
+            provider,
             url: String::new(),
         })
+    }
+
+    fn item(kind: LibraryKind, id: &str) -> Card {
+        item_for(kind, ProviderId::default(), id)
     }
 
     #[test]
@@ -228,13 +240,30 @@ mod tests {
     }
 
     #[test]
-    fn remove_uses_kind_and_id() {
+    fn remove_uses_identity() {
         let mut s = LibraryStore::default();
         s.add(item(LibraryKind::Album, "x"));
         s.add(item(LibraryKind::Artist, "x"));
-        assert!(s.remove(LibraryKind::Album, "x"));
-        assert!(!s.remove(LibraryKind::Album, "x"));
+        assert!(s.remove(LibraryKind::Album, ProviderId::YouTube, "x"));
+        assert!(!s.remove(LibraryKind::Album, ProviderId::YouTube, "x"));
         assert_eq!(s.items.len(), 1);
+    }
+
+    #[test]
+    fn the_same_id_on_two_providers_keeps_both_entries() {
+        let mut s = LibraryStore::default();
+        let yt = item_for(LibraryKind::Album, ProviderId::YouTube, "123");
+        let sc = item_for(LibraryKind::Album, ProviderId::SoundCloud, "123");
+        s.add(yt);
+        s.add(sc);
+
+        assert_eq!(s.items.len(), 2);
+        assert!(s.contains(LibraryKind::Album, ProviderId::YouTube, "123"));
+        assert!(s.contains(LibraryKind::Album, ProviderId::SoundCloud, "123"));
+
+        assert!(s.remove(LibraryKind::Album, ProviderId::SoundCloud, "123"));
+        assert_eq!(s.items.len(), 1);
+        assert_eq!(s.items[0].provider, ProviderId::YouTube);
     }
 
     #[test]

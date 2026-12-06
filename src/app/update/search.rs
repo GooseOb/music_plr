@@ -208,6 +208,8 @@ impl MusicPlayer {
             return;
         }
         let scope = SearchScope::from(&search.tab);
+        let query = search.query.clone();
+        let provider = search.provider;
 
         // Append targets the slot that issued the original search. The id was
         // zeroed when the initial results landed, so mint a fresh one.
@@ -216,9 +218,7 @@ impl MusicPlayer {
             s.append_in_flight = true;
         }
 
-        let query = self.pane(pane).search_query.clone();
         let offset = count;
-        let provider = self.pane(pane).search_provider;
         let tx = self.result_tx.clone();
 
         thread::spawn(move || {
@@ -437,8 +437,8 @@ impl MusicPlayer {
     }
 
     pub fn toggle_library_save(&mut self, item: Card) -> bool {
-        if self.library.contains(item.kind, &item.id) {
-            self.library.remove(item.kind, &item.id);
+        if self.library.contains(item.kind, item.provider, &item.id) {
+            self.library.remove(item.kind, item.provider, &item.id);
             false
         } else {
             self.library.add(item);
@@ -481,6 +481,30 @@ mod tests {
                 })
                 .collect(),
         )
+    }
+
+    #[test]
+    fn saving_a_card_from_a_second_provider_keeps_the_first_save() {
+        let mut p = player();
+        p.library = crate::data::library::LibraryStore::default();
+        let card = |provider: ProviderId| {
+            Card::new(crate::data::library::LibraryItem {
+                kind: LibraryKind::Album,
+                id: "123".into(),
+                title: "Album".into(),
+                thumbnail: String::new(),
+                provider,
+                url: String::new(),
+            })
+        };
+
+        assert!(p.toggle_library_save(card(ProviderId::YouTube)));
+        assert!(p.toggle_library_save(card(ProviderId::SoundCloud)));
+        assert_eq!(p.library.items.len(), 2);
+
+        assert!(!p.toggle_library_save(card(ProviderId::SoundCloud)));
+        assert_eq!(p.library.items.len(), 1);
+        assert_eq!(p.library.items[0].provider, ProviderId::YouTube);
     }
 
     /// A full page of card results leaves "Load More" available, and the next

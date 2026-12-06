@@ -509,8 +509,8 @@ impl MusicPlayer {
                 self.apply_artist_section(rid, provider, kind, *data);
                 self.capture_bounds_task()
             }
-            BackendResult::CardPlaylistReady(idx, name, tracks) => {
-                self.process_card_playlist_ready(idx, &name, &tracks);
+            BackendResult::CardPlaylistReady(name, tracks) => {
+                self.process_card_playlist_ready(&name, &tracks);
                 self.capture_bounds_task()
             }
             BackendResult::RadioResults(rid, tracks) => {
@@ -963,12 +963,18 @@ impl MusicPlayer {
         }
     }
 
-    fn process_card_playlist_ready(&mut self, idx: usize, name: &str, tracks: &[Track]) {
-        if idx < self.playlists.playlists.len() {
-            let count = self.playlists.insert_tracks_at(idx, tracks.iter(), PREPEND);
-            Self::seed_tracks_thumbnails(&mut self.thumbnail_index, tracks);
-            self.notify((self.strings.added_to)(count, name));
-        }
+    fn process_card_playlist_ready(&mut self, name: &str, tracks: &[Track]) {
+        let Some(idx) = self
+            .playlists
+            .playlists
+            .iter()
+            .position(|playlist| playlist.name == name)
+        else {
+            return;
+        };
+        let count = self.playlists.insert_tracks_at(idx, tracks.iter(), PREPEND);
+        Self::seed_tracks_thumbnails(&mut self.thumbnail_index, tracks);
+        self.notify((self.strings.added_to)(count, name));
     }
 
     fn process_radio_results(&mut self, rid: u64, tracks: Vec<Track>) {
@@ -1115,6 +1121,25 @@ mod tests {
         p.track_loading = true;
         p.process_media_event(&souvlaki::MediaControlEvent::Pause);
         assert!(!p.track_loading);
+    }
+
+    #[test]
+    fn card_playlist_results_follow_the_name_not_the_original_index() {
+        let mut p = MusicPlayer::new_with(config::Config::default());
+        p.playlists.create_at("Target", 0);
+        p.playlists.create_at("Other", 0);
+
+        let track = Track {
+            title: "Fetched".into(),
+            ..Track::default()
+        };
+        p.process_card_playlist_ready("Target", std::slice::from_ref(&track));
+
+        assert!(p.playlists.playlists[1]
+            .tracks
+            .iter()
+            .any(|t| t.title == "Fetched"));
+        assert!(p.playlists.playlists[0].tracks.is_empty());
     }
 
     #[test]

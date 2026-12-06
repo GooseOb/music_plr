@@ -10,6 +10,17 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+### Fixed
+
+- Crash when focusing or navigating the queue with only one track.
+- Editing a trashed track could drop it from the trash bin's internal index, making it playable again.
+- Cached audio size and cache-limit accounting when a cached file changes or is truncated.
+- Results could land in the wrong pane after splitting a pane.
+- Saving a card as a playlist could fill an unrelated playlist if playlists changed while it was loading.
+- "Load More" could append results for text typed but not submitted in the search bar.
+- Search in Recently Played missed entries after the list wrapped around.
+- Saving a card from a different provider with the same id could unsave the existing library entry instead.
+
 ## [1.7.1] - 2026-11-29
 
 ### Added

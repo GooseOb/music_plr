@@ -243,7 +243,7 @@ fn card_row<'a>(
     let thumb = player.thumbnail_index.get(item.provider, &item.id);
     let leading = leading_number(index);
     let thumb = thumbnail(theme::THUMBNAIL_SIZE, thumb);
-    let saved = player.library.contains(item.kind, &item.id);
+    let saved = player.library.contains(item.kind, item.provider, &item.id);
     let toggle = toggle_bookmark_button(saved)
         .on_press(Message::ToggleLibrarySave(item.clone()))
         .into();
@@ -318,7 +318,7 @@ pub(super) fn view_browse<'a>(
         .current_library_item(pane)
         .expect("view_browse should only be called for album/playlist views");
 
-    let saved = player.library.contains(item.kind, &item.id);
+    let saved = player.library.contains(item.kind, item.provider, &item.id);
     // The album/playlist page, when the provider advertised one.
     let browser_url = item.web_url().map(str::to_string);
     view_track_page(

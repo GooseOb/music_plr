@@ -114,9 +114,7 @@ impl MusicPlayer {
                 self.playlists.save();
             }
             TrackHome::Trashbin => {
-                if let Some(t) = self.trashbin.tracks.get_mut(index) {
-                    *t = track;
-                }
+                self.trashbin.replace_at(index, track);
                 self.trashbin.save();
             }
         }

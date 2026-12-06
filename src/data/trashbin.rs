@@ -8,10 +8,11 @@ use crate::types::Track;
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TrashStore {
     pub tracks: Vec<Track>,
-    /// Membership index over `tracks`, rebuilt on load and kept in sync by
+    /// Membership index over `tracks`, rebuilt on load and on every
+    /// [`replace_at`](Self::replace_at) call, and kept in sync by
     /// [`add_tracks`](Self::add_tracks)/[`remove_keys`](Self::remove_keys).
-    /// Tracks may only be edited in place through `tracks`, never added or
-    /// dropped, since that would desync this.
+    /// Tracks may only be replaced through `replace_at`, never mutated by
+    /// writing to `tracks` directly, since that would desync this.
     #[serde(skip)]
     keys: HashSet<String>,
 }
@@ -32,6 +33,15 @@ impl TrashStore {
 
     pub fn contains(&self, track: &Track) -> bool {
         self.keys.contains(&track.cache_key())
+    }
+
+    /// Replace a track and refresh the membership index, since the edit may
+    /// have changed the provider identity that the key is built from.
+    pub fn replace_at(&mut self, index: usize, track: Track) {
+        if let Some(old) = self.tracks.get_mut(index) {
+            *old = track;
+            self.reindex();
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -79,10 +89,9 @@ mod tests {
     use super::*;
     use crate::{providers::ProviderId, types::ProviderTrack};
 
-    fn mk(id: &str) -> Track {
-        let mut providers = std::collections::HashMap::new();
-        providers.insert(
-            ProviderId::YouTube,
+    fn mk_for(provider: ProviderId, id: &str) -> Track {
+        let providers = std::collections::HashMap::from([(
+            provider,
             ProviderTrack {
                 id: id.to_string(),
                 url: id.to_string(),
@@ -92,13 +101,17 @@ mod tests {
                 album: None,
                 play_count: 0,
             },
-        );
+        )]);
         Track {
             title: id.to_string(),
             artists: Vec::new(),
-            source: ProviderId::YouTube,
+            source: provider,
             providers,
         }
+    }
+
+    fn mk(id: &str) -> Track {
+        mk_for(ProviderId::YouTube, id)
     }
 
     #[test]
@@ -124,6 +137,19 @@ mod tests {
         assert!(store.contains(&mk("b")));
         assert!(!store.contains(&mk("a")));
         assert_eq!(store.remove_keys(&std::collections::HashSet::new()), 0);
+    }
+
+    #[test]
+    fn replacing_a_track_reindexes_its_identity() {
+        let mut store = TrashStore::default();
+        store.add_tracks([mk("a")].iter());
+        assert!(store.contains(&mk("a")));
+
+        store.replace_at(0, mk_for(ProviderId::SoundCloud, "b"));
+
+        assert_eq!(store.len(), 1);
+        assert!(!store.contains(&mk("a")));
+        assert!(store.contains(&mk_for(ProviderId::SoundCloud, "b")));
     }
 
     #[test]

@@ -17,8 +17,8 @@ lives:
 | Directory | Files |
 |---|---|
 | config | `config.json`, `custom_providers.json` |
-| data | `playlists.json`, `library.json`, `downloads.json`, `trashbin.json`, `search_history.json`, `server_playlists.json` |
-| cache | `session.json`, `home_cache.json`, `lyrics_cache.json`, `s3_playlists.json`, streamed audio, thumbnails |
+| data | `playlists.json`, `library.json`, `downloads.json`, `trashbin.json`, `search_history.json`, `server_playlists.json`, `s3_playlists.json` |
+| cache | `session.json`, `home_cache.json`, `lyrics_cache.json`, streamed audio, thumbnails |
 
 Settings and data are rewritten as the app runs, so JSON must not be hand-edited
 while it is open.
