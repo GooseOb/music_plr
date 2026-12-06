@@ -92,7 +92,6 @@ impl DepStatus {
 
 #[derive(Debug, Default, Clone)]
 pub struct DependencyDialog {
-    /// Dependencies detected as missing at startup.
     pub missing: Vec<DepKind>,
     /// Dependencies available on the system but not managed by the app, shown in
     /// a separate "found on system" section; the user may opt to install a managed

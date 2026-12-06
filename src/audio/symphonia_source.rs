@@ -204,7 +204,6 @@ impl Iterator for SymphoniaStreamingSource {
         }
         let sample = self.samples[self.sample_offset];
         self.sample_offset += 1;
-        // Apply the volume-normalization gain (clamped to the f32 sample range).
         Some((sample * self.gain).clamp(-1.0, 1.0))
     }
 }

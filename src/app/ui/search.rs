@@ -282,7 +282,6 @@ fn card_row<'a>(
     );
     track_row(
         main,
-        // TODO: make consistent
         if is_dragging_this || is_hovered {
             p.bg_hover
         } else {

@@ -104,7 +104,7 @@ impl From<CardRef<'_>> for LibraryItem {
 /// has to stay `Send`.
 pub type Card = Arc<LibraryItem>;
 
-/// The flat fields a v1.5.4 card carried, before cards grew a shared identity.
+/// Flat card fields from v1.5.4-era saved sessions that lack a shared identity.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub(crate) struct LegacyCardFields {
@@ -133,7 +133,6 @@ impl LibraryStore {
             .position(|it| it.kind == kind && it.provider == provider && it.id == id)
     }
 
-    /// Whether an item with the given identity is already saved.
     pub fn contains(&self, kind: LibraryKind, provider: ProviderId, id: &str) -> bool {
         self.position(kind, provider, id).is_some()
     }
@@ -273,16 +272,13 @@ mod tests {
         s.add(item(LibraryKind::Album, "b"));
         s.add(item(LibraryKind::Playlist, "c"));
 
-        // Insert at an explicit position.
         s.insert(item(LibraryKind::Artist, "d"), 1);
         assert_eq!(s.items.len(), 4);
         assert_eq!(s.items[1].id, "d");
 
-        // Duplicate insert is a no-op.
         s.insert(item(LibraryKind::Artist, "a"), 0);
         assert_eq!(s.items.len(), 4);
 
-        // Move the last item up to position 1.
         s.move_item(3, 1);
         assert_eq!(s.items.len(), 4);
         assert_eq!(s.items[1].id, "c");

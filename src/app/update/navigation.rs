@@ -75,10 +75,8 @@ impl MusicPlayer {
     }
 
     /// Replace the current view, recording the destination as a *new* history
-    /// slot while leaving `nav_history[pos]` (the outgoing view) intact. This
-    /// mirrors the old design where `view_data` was a separate field from the
-    /// history clone: overwriting the live slot must not clobber the entry we
-    /// can navigate Back to.
+    /// slot while leaving `nav_history[pos]` (the outgoing view) intact, so
+    /// overwriting the live slot never clobbers the entry Back can return to.
     pub(super) fn push_new_view(&mut self, pane: PaneId, data: ViewData) -> Task<Message> {
         // Showing content in a pane focuses it (click-to-focus for drill-downs,
         // search, radio, and playlist jumps).

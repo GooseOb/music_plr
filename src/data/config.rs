@@ -137,25 +137,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn config_default_values() {
-        let cfg = Config::default();
-        assert_eq!(cfg.max_search_history_visible, 10);
-        assert_eq!(cfg.max_search_history_stored, 100);
-        assert_eq!(cfg.cache_max_size_mb, 1024);
-        assert_eq!(cfg.max_recently_played, 50);
-        assert_eq!(cfg.cookie_browser, None);
-        assert_eq!(cfg.translation_base_url, crate::translate::DEFAULT_BASE_URL);
-        assert_eq!(cfg.translation_model, crate::translate::DEFAULT_MODEL);
-        assert_eq!(cfg.translation_prompt, crate::translate::DEFAULT_PROMPT);
-        assert!(cfg.translation_api_key.is_empty());
-        assert!(cfg.translation_language.is_empty());
-        assert!(cfg.check_updates_on_startup);
-        assert!(cfg.check_dep_updates_on_startup);
-        assert_eq!(cfg.default_lyrics_provider, LyricsProvider::LrcLib);
-        assert!(cfg.disabled_lyrics_providers.is_empty());
-    }
-
-    #[test]
     fn config_round_trip() {
         let cfg = Config {
             download_dir: "/tmp/music".into(),

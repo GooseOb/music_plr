@@ -46,7 +46,6 @@ impl DepKind {
         }
     }
 
-    /// Whether the app can download/install this dependency itself.
     pub fn auto_installable(self) -> bool {
         match self {
             DepKind::YtDlp => true,
@@ -244,12 +243,12 @@ pub(crate) fn migrate_one(old: &Path, new: &Path) {
     }
 }
 
-/// Move managed copies from the old cache directory to the data directory.
-/// Idempotent and best-effort: moves only when the old path exists and the new
-/// one doesn't, never deletes user data, never fails startup.
+/// Move managed copies from the legacy cache directory into the data directory.
+/// Idempotent and best-effort: moves only when the source exists and the
+/// destination doesn't, never deletes user data, never fails startup.
 ///
-/// Also removes the directories the deleted Python/`ytmusicapi` backend used to
-/// own. Only paths the app itself created are touched, and failures are logged.
+/// Also removes unused app-created Python/`ytmusicapi` directories. Only paths
+/// the app itself created are touched, and failures are logged.
 #[cfg(not(test))]
 pub fn migrate_managed_deps_to_data() {
     migrate_one(&legacy_root(), &managed_root());

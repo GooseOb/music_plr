@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 use super::JsonStore;
 use crate::providers::ProviderId;
 
-/// Backend a custom provider talks to.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
 )]

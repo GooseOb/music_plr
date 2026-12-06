@@ -128,8 +128,8 @@ pub struct ThumbnailIndex {
 
 impl ThumbnailIndex {
     /// Build the index from the per-provider thumbnail directories. Every
-    /// existing `.jpg` becomes an entry. Legacy flat files from before
-    /// per-provider directories are removed (regenerable cache).
+    /// existing `.jpg` becomes an entry. Flat files at the cache root are
+    /// removed (regenerable cache).
     pub fn load() -> Self {
         let mut entries = HashMap::new();
         let dir = thumbnails_dir();

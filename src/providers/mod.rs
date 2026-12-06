@@ -784,8 +784,8 @@ impl<'de> Deserialize<'de> for CardData {
                 card,
                 subtitle: compat.subtitle,
             },
-            // v1.5.4 stored flat cards without an identity; the session
-            // migration fills the kind and provider from the owning view.
+            // v1.5.4-style cards without an identity get their kind and
+            // provider from the owning view during the session migration.
             None => Self::new(
                 LibraryKind::Album,
                 ProviderId::default(),
@@ -1006,7 +1006,6 @@ pub fn snapshot_playlist_tracks(provider: ProviderId, id: &str) -> Vec<Track> {
     }
 }
 
-/// Drop a deleted provider's cached playlists.
 pub fn forget_server_playlists(provider: ProviderId) {
     if let ProviderId::Custom(CustomProviderKind::S3, _) = provider {
         s3::forget_playlists(provider);
@@ -1196,8 +1195,8 @@ pub struct ArtistKindResult(
 /// thread, delivering one [`ArtistKindResult`] per kind as soon as its data
 /// is available (via the returned channel). Providers that get everything in
 /// one call (`YouTube`, `MusicBrainz`) send all kinds after that call;
-/// `SoundCloud`'s independent endpoints deliver incrementally, so one
-/// failing section no longer blanks the others.
+/// `SoundCloud`'s independent endpoints deliver incrementally, so a failing
+/// section does not blank the others.
 pub fn spawn_artist_kinds_fetch(
     provider: ProviderId,
     id: &str,

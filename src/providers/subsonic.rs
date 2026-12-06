@@ -567,8 +567,8 @@ pub fn resolve_id(provider: ProviderId, track: &Track) -> Result<Option<Track>> 
 
 /// The artist's most-played songs. `getTopSongs` matches on the artist *name*,
 /// so two artists sharing one get their plays mixed together; keep only the
-/// songs the server attributes to this artist id. A server that reports no
-/// artist id on songs (older ones) can't be told apart, so it answers as before.
+/// songs the server attributes to this artist id. When the server reports no
+/// artist id on songs, all of them are kept.
 fn top_songs(provider: ProviderId, client: &Client, id: &str, name: &str) -> Result<Vec<Track>> {
     let songs = block_on(client.get_top_songs(name, Some(TOP_SONGS_SIZE)))?;
     let identifies_artists = songs.iter().any(|song| {

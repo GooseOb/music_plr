@@ -82,7 +82,6 @@ pub enum BackendResult {
         method: ImportMethod,
         paths: Vec<std::path::PathBuf>,
     },
-    /// Background install of a dependency finished (success or error).
     DependencyInstalled(DepKind, Result<(), String>),
     DependencyProgress(DepKind, u64, u64),
     DependencyDeleted(DepKind, Result<(), String>),
@@ -107,7 +106,6 @@ pub enum BackendResult {
         play: bool,
     },
     ProviderResolveError {
-        /// Track title
         title: String,
         provider: ProviderId,
         message: crate::providers::ProviderError,
@@ -122,9 +120,8 @@ pub enum BackendResult {
         rid: u64,
         results: Result<Vec<Track>, crate::providers::ProviderError>,
     },
-    /// A background version-check completed.
     VersionChecked(Result<VersionCheckOutcome, String>),
-    /// Download progress for an in-flight self-update.
+    /// `(downloaded, total)` in bytes for an in-flight self-update.
     UpdateProgress(u64, u64),
     /// The update download/extract/staged-apply finished.
     UpdateComplete(Result<String, String>),
@@ -158,7 +155,6 @@ pub enum BackendResult {
         provider: ProviderId,
         result: Result<Vec<crate::providers::ServerPlaylist>, crate::providers::ProviderError>,
     },
-    /// A write on a server playlist finished.
     ServerPlaylistWritten {
         write_id: u64,
         target: crate::data::server_playlists::ServerPlaylistId,
@@ -183,7 +179,6 @@ pub enum ServerPlaylistChange {
         skipped: usize,
     },
     Removed(usize),
-    /// The playlist's tracks were put in a new order.
     Reordered,
     /// A new playlist appeared on the server; `track_count` is what the
     /// server reported for it, so a playlist created from a card shows its

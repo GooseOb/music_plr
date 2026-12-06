@@ -468,7 +468,6 @@ pub struct CardMenuState {
 }
 
 impl CardMenuState {
-    /// The card this menu is for.
     pub fn card(&self) -> crate::data::library::CardRef<'_> {
         self.target.card_ref()
     }
@@ -734,7 +733,6 @@ impl DragState {
         }
     }
 
-    /// Whether the given search card is the hovered one.
     pub fn is_hovered_card(&self, item: &LibraryItem) -> bool {
         matches!(self.hovered, Some(HoverTarget::Card(ref c)) if c.as_ref() == item)
     }

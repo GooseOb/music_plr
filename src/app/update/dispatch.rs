@@ -1035,9 +1035,8 @@ impl crate::app::MusicPlayer {
     }
 
     /// Key chords decoded to [`Shortcut`](crate::app::Shortcut) at the event
-    /// level. The context menu and the playlist jumper swallow everything but
-    /// their own keys, exactly like the old handler's early returns did — so
-    /// they get their own matchers and the main table stays off.
+    /// level. The context menu and the palette use their own matchers while
+    /// open, so the main table stays off.
     fn key_subscription(&self) -> Subscription<Message> {
         use crate::app::shortcut;
         match &self.dialog {

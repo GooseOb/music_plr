@@ -346,8 +346,6 @@ impl ViewData {
         }
     }
 
-    // ── constructors ─────────────────────────────────────────────
-
     /// Create a `Home` view. The provider rows and quick picks are filled by
     /// the home fetcher (cache first, then a background refresh).
     pub fn new_home() -> Self {
@@ -387,7 +385,6 @@ impl ViewData {
         }
     }
 
-    /// Create a `Playlist` view.
     pub fn new_playlist(index: usize, name: String) -> Self {
         Self {
             kind: ViewKind::Playlist(PlaylistEntry { index, name }),
@@ -395,7 +392,6 @@ impl ViewData {
         }
     }
 
-    /// Create a `Downloads` view with the given tracks.
     pub fn new_downloads(tracks: Vec<Track>) -> Self {
         Self {
             kind: ViewKind::Downloads,
@@ -413,7 +409,6 @@ impl ViewData {
         }
     }
 
-    /// Create a `Settings` view.
     pub fn new_settings() -> Self {
         Self {
             kind: ViewKind::Settings,
@@ -421,12 +416,10 @@ impl ViewData {
         }
     }
 
-    /// Whether an album column should be shown for this view.
     pub fn show_album(&self) -> bool {
         !matches!(self.kind, ViewKind::Album(_))
     }
 
-    /// Whether a play-count column should be shown for this view.
     pub fn show_plays(&self) -> bool {
         matches!(
             self.kind,

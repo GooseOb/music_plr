@@ -181,7 +181,6 @@ impl From<Palette> for AppTheme {
     }
 }
 
-// Delegate theme::Base to the inner iced::Theme.
 impl theme::Base for AppTheme {
     fn default(_preference: theme::Mode) -> Self {
         Self::new(&Palette::default())

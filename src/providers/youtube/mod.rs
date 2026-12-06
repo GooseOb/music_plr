@@ -942,11 +942,11 @@ fn track_from_ytdlp(item: YTDLPSearchResult) -> Option<Track> {
 }
 
 // yt-dlp search pass. The `ytsearchN:` prefix requests up to N results;
-// `--playlist-start/--playlist-end` then slice the requested window. (The old
-// `--default-search <music-url> --flat-playlist` combo now resolves to channel
-// browse ids — `UC...` — which is_video_id() rejects, so every search returned
-// zero results.) Each dumped entry already carries duration/channel/views, so
-// no second metadata pass is required. Playlist offsets are 1-based per
+// `--playlist-start/--playlist-end` then slice the requested window.
+// `--default-search <music-url> --flat-playlist` yields channel browse ids
+// (`UC...`) that `is_video_id()` rejects, so it is not used. Each dumped entry
+// carries duration/channel/views, so no second metadata pass is required.
+// Playlist offsets are 1-based per
 // yt-dlp's --playlist-start/--playlist-end convention; callers must convert
 // 0-based offsets to 1-based before calling.
 fn flat_search(query: &str, start: usize, end: usize) -> Result<Vec<Track>> {

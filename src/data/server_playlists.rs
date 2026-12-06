@@ -19,7 +19,7 @@ pub struct ServerPlaylistId {
 
 /// A [`ServerPlaylist`] tagged with the provider that owns it. Flattened so
 /// `server_playlists.json` keys stay `provider`/`id`/`name`/`thumbnail`/
-/// `track_count`, exactly as before.
+/// `track_count`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServerPlaylistEntry {
     pub provider: ProviderId,

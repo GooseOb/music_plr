@@ -494,7 +494,6 @@ impl Strings {
         }
     }
 
-    /// Localized sentence for a classified provider failure.
     pub fn error_summary(&self, kind: ErrorKind) -> &'static str {
         match kind {
             ErrorKind::Network => self.error_network,

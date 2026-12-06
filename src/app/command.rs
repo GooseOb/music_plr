@@ -8,7 +8,6 @@
 use super::{Message, MusicPlayer, Shortcut};
 use crate::i18n::Strings;
 
-/// One runnable action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandId {
     PlayPause,

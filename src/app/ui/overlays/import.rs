@@ -21,8 +21,6 @@ use crate::{
     theme::AppTheme,
 };
 
-/// The "Import playlist" popup: pick a source format, fill in its settings,
-/// then select the file/folder to import.
 #[allow(clippy::too_many_lines)]
 pub(super) fn view_import_playlist<'a>(
     tr: &crate::i18n::Strings,

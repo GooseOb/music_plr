@@ -28,9 +28,8 @@ impl From<&CustomLyricsEntry> for Lyrics {
 
 /// Bumped whenever fetched entries may be stale or malformed so one load
 /// drops them; user-authored `custom` entries are irreplaceable and survive.
-/// Version 2 also switched keys from bare song ids to provider-namespaced
-/// `slug:id` keys (matching the stream cache index) so ids from different
-/// providers can no longer collide.
+/// Since cache version 2, keys are provider-namespaced `slug:id` (matching the
+/// stream cache index), so ids from different providers cannot collide.
 const LYRICS_CACHE_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -119,7 +118,6 @@ impl LyricsCache {
             .unwrap_or_default()
     }
 
-    /// Look up one named custom entry for a track, if present.
     pub fn get_custom(&self, track_key: &str, name: &str) -> Option<Lyrics> {
         self.custom
             .get(track_key)?
@@ -199,29 +197,22 @@ mod tests {
     }
 
     #[test]
-    fn custom_round_trip_per_name() {
+    fn custom_round_trip_per_name_preserves_notes() {
         let mut cache = LyricsCache::default();
         cache.insert_custom("t1", "Studio", &custom_lyrics("la la"));
-        cache.insert_custom("t1", "Live", &custom_lyrics("[00:01.00]la"));
+        cache.insert_custom(
+            "t1",
+            "Live",
+            &custom_lyrics("[00:01.00]la\n# first\n# second\nplain"),
+        );
         assert_eq!(cache.custom_names("t1"), vec!["Studio", "Live"]);
         let live = cache.get_custom("t1", "Live").unwrap();
         assert_eq!(live.timed_count(), 1);
         assert_eq!(live.provider, LyricsProvider::Custom);
+        assert_eq!(live.lines[0].description, "first\nsecond");
+        assert_eq!(live.plain, "la\nplain");
         assert!(cache.get_custom("t1", "Missing").is_none());
         assert!(cache.custom_names("other").is_empty());
-    }
-
-    #[test]
-    fn custom_round_trip_preserves_notes() {
-        let mut cache = LyricsCache::default();
-        cache.insert_custom(
-            "t1",
-            "Annotated",
-            &custom_lyrics("[00:01.00]la\n# first\n# second\nplain"),
-        );
-        let got = cache.get_custom("t1", "Annotated").unwrap();
-        assert_eq!(got.lines[0].description, "first\nsecond");
-        assert_eq!(got.plain, "la\nplain");
     }
 
     #[test]

@@ -273,10 +273,9 @@ impl MusicPlayer {
     }
 
     /// A search input was clicked (reported by the input's own wrapper, so no
-    /// cursor hit-testing is needed). Mirrors the old release hit-test: focus
-    /// the pane, close other histories, open this one. Sets
-    /// `suppress_history_close` so the press-less release from the same click
-    /// doesn't dismiss what was just opened.
+    /// cursor hit-testing is needed). Focuses the pane, closes other histories,
+    /// and opens this one. Sets `suppress_history_close` so the press-less
+    /// release from the same click does not dismiss what was just opened.
     pub fn handle_search_input_clicked(&mut self, pane: PaneId) -> Task<Message> {
         self.session.focused = pane;
         self.drag.stop();

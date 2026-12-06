@@ -394,7 +394,6 @@ impl MusicPlayer {
         tracks: Vec<crate::types::Track>,
         tab: SearchTab,
     ) {
-        // Apply to the slot that requested this search.
         if let Some((pane, idx)) = self.slot_for_request(rid) {
             if let ViewKind::Search(s) = &mut self.pane_mut(pane).history_entry_mut(idx).kind {
                 let count = if tab.is_track_tab() {

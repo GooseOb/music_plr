@@ -112,7 +112,6 @@ impl MusicPlayer {
         }
     }
 
-    /// Whether any list currently holds a selection.
     pub fn has_selection(&self) -> bool {
         !self.selection_in(QUEUE_PANE_ID).is_empty()
             || !self.selection_in(RECENT_PANE_ID).is_empty()

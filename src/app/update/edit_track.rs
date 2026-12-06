@@ -122,7 +122,6 @@ impl MusicPlayer {
         operation::focus::<Message>(edit_manual_search_input_id())
     }
 
-    /// The manual-search query was edited.
     pub fn handle_edit_manual_query(&mut self, value: String) {
         if let Some(manual) = self.edit_manual_mut() {
             manual.query = value;

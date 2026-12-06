@@ -1,10 +1,9 @@
 //! Symphonia audio decoder construction.
 //!
-//! Symphonia 0.6's AAC decoder rejects HE-AAC (SBR) outright, while 0.5
-//! decoded the AAC-LC core at the core sample rate. The muxed MP4 fallback
-//! for age-restricted tracks is sometimes HE-AAC, so retry such tracks with a
-//! minimal AAC-LC audio-specific config to keep them playable (without the SBR
-//! extension), matching the previous behavior.
+//! Symphonia 0.6's AAC decoder rejects HE-AAC (SBR), which 0.5 decoded at the
+//! core sample rate. The muxed MP4 fallback for age-restricted tracks is
+//! sometimes HE-AAC, so those tracks are retried with a minimal AAC-LC
+//! audio-specific config (no SBR) to keep them playable.
 
 use symphonia::core::{
     codecs::audio::{

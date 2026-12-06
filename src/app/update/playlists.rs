@@ -738,9 +738,9 @@ mod tests {
         p
     }
 
-    fn track(id: &str) -> Track {
+    fn track_from(provider: ProviderId, id: &str) -> Track {
         Track::from_provider(
-            ProviderId::YouTube,
+            provider,
             id.into(),
             format!("https://example.com/{id}"),
             format!("Track {id}"),
@@ -750,6 +750,10 @@ mod tests {
             None,
             None,
         )
+    }
+
+    fn track(id: &str) -> Track {
+        track_from(ProviderId::YouTube, id)
     }
 
     fn hover(p: &mut MusicPlayer, pos: TrackPos) {
@@ -759,17 +763,7 @@ mod tests {
     /// Search-incapable tracks never spawn a streamer in `play_track_internal`,
     /// keeping the test hermetic (same trick as the playlist-jump play test).
     fn unstreamable(id: &str) -> Track {
-        Track::from_provider(
-            ProviderId::MusicBrainz,
-            id.into(),
-            format!("https://example.com/{id}"),
-            format!("Track {id}"),
-            "Artist",
-            10,
-            String::new(),
-            None,
-            None,
-        )
+        track_from(ProviderId::MusicBrainz, id)
     }
 
     #[test]
@@ -1009,7 +1003,6 @@ mod tests {
         let pane = p.session.focused;
         p.view_data_in_mut(pane).selection = vec![0];
 
-        // Drag the first row past the last one.
         let positions = p.handle_reorder_tracks_selected(pane, 3, &[0]);
 
         let titles: Vec<&str> = p
@@ -1053,40 +1046,45 @@ mod tests {
     }
 
     #[test]
-    fn delete_key_removes_hovered_queue_track() {
-        let mut p = player_with_playlists(&["A"]);
-        p.session.queue.tracks = vec![track("0"), track("1"), track("2")];
-        hover(&mut p, TrackPos::new(1, QUEUE_PANE_ID));
-        p.handle_delete_in_hovered_list();
-        let ids: Vec<_> = p
-            .session
-            .queue
-            .tracks
-            .iter()
-            .map(|t| t.title.clone())
-            .collect();
-        assert_eq!(ids, vec!["Track 0", "Track 2"]);
-    }
-
-    #[test]
-    fn delete_key_removes_recent_selection() {
-        let mut p = player_with_playlists(&["A"]);
-        p.session.queue.recently_played = vec![track("1"), track("2")].into();
-        p.recent_selected_indices = vec![0];
-        hover(&mut p, TrackPos::new(0, RECENT_PANE_ID));
-        p.handle_delete_in_hovered_list();
-        assert_eq!(p.session.queue.recently_played.len(), 1);
-        assert_eq!(p.session.queue.recently_played[0].title, "Track 2");
-    }
-
-    #[test]
-    fn delete_key_removes_hovered_recent_without_selection() {
-        let mut p = player_with_playlists(&["A"]);
-        p.session.queue.recently_played = vec![track("1"), track("2")].into();
-        hover(&mut p, TrackPos::new(1, RECENT_PANE_ID));
-        p.handle_delete_in_hovered_list();
-        assert_eq!(p.session.queue.recently_played.len(), 1);
-        assert_eq!(p.session.queue.recently_played[0].title, "Track 1");
+    fn delete_key_removes_hovered_or_selected_tracks() {
+        for (pane, ids, selected, hovered, expected) in [
+            (
+                QUEUE_PANE_ID,
+                vec!["0", "1", "2"],
+                vec![],
+                1,
+                vec!["Track 0", "Track 2"],
+            ),
+            (RECENT_PANE_ID, vec!["1", "2"], vec![0], 0, vec!["Track 2"]),
+            (RECENT_PANE_ID, vec!["1", "2"], vec![], 1, vec!["Track 1"]),
+        ] {
+            let mut p = player_with_playlists(&["A"]);
+            let tracks: Vec<_> = ids.iter().map(|id| track(id)).collect();
+            if pane == QUEUE_PANE_ID {
+                p.session.queue.tracks = tracks;
+            } else {
+                p.session.queue.recently_played = tracks.into();
+            }
+            p.recent_selected_indices = selected;
+            hover(&mut p, TrackPos::new(hovered, pane));
+            p.handle_delete_in_hovered_list();
+            let titles: Vec<_> = if pane == QUEUE_PANE_ID {
+                p.session
+                    .queue
+                    .tracks
+                    .iter()
+                    .map(|t| t.title.clone())
+                    .collect()
+            } else {
+                p.session
+                    .queue
+                    .recently_played
+                    .iter()
+                    .map(|t| t.title.clone())
+                    .collect()
+            };
+            assert_eq!(titles, expected);
+        }
     }
 
     #[test]
@@ -1147,64 +1145,93 @@ mod tests {
     }
 
     #[test]
-    fn copy_uses_hovered_queue_selection_not_active() {
-        let mut p = player_with_playlists(&["A"]);
-        p.playlists.playlists[0].tracks = vec![track("a1"), track("a2")];
-        p.view_data_mut().selection = vec![0];
-        p.session.queue.tracks = vec![track("0"), track("q1"), track("q2")];
-        p.queue_selected_indices = vec![2];
-        hover(&mut p, TrackPos::new(2, QUEUE_PANE_ID));
-        p.handle_copy_selected();
-        assert_eq!(p.clipboard.len(), 1);
-        assert_eq!(p.clipboard[0].title, "Track q2");
+    fn copy_uses_hovered_list_selection() {
+        for (pane, ids, selected, hovered, expected, active_selection) in [
+            (
+                QUEUE_PANE_ID,
+                vec!["0", "q1", "q2"],
+                vec![2],
+                2,
+                vec!["Track q2"],
+                true,
+            ),
+            (
+                QUEUE_PANE_ID,
+                vec!["0", "q1"],
+                vec![],
+                1,
+                vec!["Track q1"],
+                false,
+            ),
+            (
+                RECENT_PANE_ID,
+                vec!["r1", "r2"],
+                vec![1],
+                1,
+                vec!["Track r2"],
+                false,
+            ),
+        ] {
+            let mut p = player_with_playlists(&["A"]);
+            if active_selection {
+                p.playlists.playlists[0].tracks = vec![track("a1"), track("a2")];
+                p.view_data_mut().selection = vec![0];
+            }
+            let tracks: Vec<_> = ids.iter().map(|id| track(id)).collect();
+            if pane == QUEUE_PANE_ID {
+                p.session.queue.tracks = tracks;
+                p.queue_selected_indices = selected;
+            } else {
+                p.session.queue.recently_played = tracks.into();
+                p.recent_selected_indices = selected;
+            }
+            hover(&mut p, TrackPos::new(hovered, pane));
+            p.handle_copy_selected();
+            let titles: Vec<_> = p.clipboard.iter().map(|t| t.title.clone()).collect();
+            assert_eq!(titles, expected);
+        }
     }
 
     #[test]
-    fn copy_falls_back_to_hovered_track_without_selection() {
-        let mut p = player_with_playlists(&["A"]);
-        p.session.queue.tracks = vec![track("0"), track("q1")];
-        hover(&mut p, TrackPos::new(1, QUEUE_PANE_ID));
-        p.handle_copy_selected();
-        assert_eq!(p.clipboard.len(), 1);
-        assert_eq!(p.clipboard[0].title, "Track q1");
-    }
-
-    #[test]
-    fn copy_from_recent() {
-        let mut p = player_with_playlists(&["A"]);
-        p.session.queue.recently_played = vec![track("r1"), track("r2")].into();
-        p.recent_selected_indices = vec![1];
-        hover(&mut p, TrackPos::new(1, RECENT_PANE_ID));
-        p.handle_copy_selected();
-        assert_eq!(p.clipboard.len(), 1);
-        assert_eq!(p.clipboard[0].title, "Track r2");
-    }
-
-    #[test]
-    fn paste_into_hovered_queue() {
-        let mut p = player_with_playlists(&["A"]);
-        p.session.queue.tracks = vec![track("0"), track("q1")];
-        p.clipboard = vec![track("n1"), track("n2")];
-        hover(&mut p, TrackPos::new(1, QUEUE_PANE_ID));
-        let _ = p.handle_paste_clipboard();
-        let titles: Vec<_> = p
-            .session
-            .queue
-            .tracks
-            .iter()
-            .map(|t| t.title.clone())
-            .collect();
-        assert_eq!(titles, vec!["Track 0", "Track q1", "Track n1", "Track n2"]);
-    }
-
-    #[test]
-    fn paste_into_recent_is_noop_and_keeps_clipboard() {
-        let mut p = player_with_playlists(&["A"]);
-        p.session.queue.recently_played = vec![track("r1")].into();
-        p.clipboard = vec![track("n1")];
-        hover(&mut p, TrackPos::new(0, RECENT_PANE_ID));
-        let _ = p.handle_paste_clipboard();
-        assert_eq!(p.session.queue.recently_played.len(), 1);
+    fn paste_into_hovered_list() {
+        for (pane, ids, clipboard, hovered, expected) in [
+            (
+                QUEUE_PANE_ID,
+                vec!["0", "q1"],
+                vec!["n1", "n2"],
+                1,
+                vec!["Track 0", "Track q1", "Track n1", "Track n2"],
+            ),
+            (RECENT_PANE_ID, vec!["r1"], vec!["n1"], 0, vec!["Track r1"]),
+        ] {
+            let mut p = player_with_playlists(&["A"]);
+            let tracks: Vec<_> = ids.iter().map(|id| track(id)).collect();
+            if pane == QUEUE_PANE_ID {
+                p.session.queue.tracks = tracks;
+            } else {
+                p.session.queue.recently_played = tracks.into();
+            }
+            p.clipboard = clipboard.iter().map(|id| track(id)).collect();
+            hover(&mut p, TrackPos::new(hovered, pane));
+            let _ = p.handle_paste_clipboard();
+            let titles: Vec<_> = if pane == QUEUE_PANE_ID {
+                p.session
+                    .queue
+                    .tracks
+                    .iter()
+                    .map(|t| t.title.clone())
+                    .collect()
+            } else {
+                p.session
+                    .queue
+                    .recently_played
+                    .iter()
+                    .map(|t| t.title.clone())
+                    .collect()
+            };
+            assert_eq!(titles, expected);
+            assert_eq!(p.clipboard.len(), clipboard.len());
+        }
     }
 
     #[test]

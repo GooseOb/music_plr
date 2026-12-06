@@ -1,6 +1,6 @@
 /// Deserialize a string-or-list field into a `Vec<String>`, dropping empty
-/// entries. Old single-value fields (`artist`, `artist_id`) load as a
-/// one-entry list, so stores written before lists existed keep their data.
+/// entries. A single string becomes a one-entry list, so saved stores with
+/// scalar `artist`/`artist_id` fields keep their data.
 pub fn deserialize_string_list<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -513,18 +513,18 @@ mod tests {
     }
 
     #[test]
-    fn format_duration_seconds() {
-        assert_eq!(format_duration(0).as_ref(), "--:--");
-        assert_eq!(format_duration(30).as_ref(), "0:30");
-        assert_eq!(format_duration(59).as_ref(), "0:59");
-    }
-
-    #[test]
-    fn format_duration_minutes() {
-        assert_eq!(format_duration(60).as_ref(), "1:00");
-        assert_eq!(format_duration(90).as_ref(), "1:30");
-        assert_eq!(format_duration(369).as_ref(), "6:09");
-        assert_eq!(format_duration(3600).as_ref(), "60:00");
+    fn format_duration_units() {
+        for (secs, expected) in [
+            (0, "--:--"),
+            (30, "0:30"),
+            (59, "0:59"),
+            (60, "1:00"),
+            (90, "1:30"),
+            (369, "6:09"),
+            (3600, "60:00"),
+        ] {
+            assert_eq!(format_duration(secs).as_ref(), expected);
+        }
     }
 
     #[test]
@@ -543,36 +543,20 @@ mod tests {
     }
 
     #[test]
-    fn fuzzy_match_exact() {
-        assert!(matched("hello", "hello"));
-    }
-
-    #[test]
-    fn fuzzy_match_subsequence() {
-        assert!(matched("hlo", "hello"));
-        assert!(matched("hlo", "Hello World"));
-    }
-
-    #[test]
-    fn fuzzy_match_empty_query() {
-        assert!(matched("", "anything"));
-    }
-
-    #[test]
-    fn fuzzy_match_no_match() {
-        assert!(!matched("xyz", "hello"));
-    }
-
-    #[test]
-    fn fuzzy_match_case_insensitive() {
-        assert!(matched("HELLO", "hello"));
-        assert!(matched("HeLlO", "HELLO"));
-    }
-
-    #[test]
-    fn fuzzy_match_partial() {
-        assert!(matched("ell", "hello"));
-        assert!(!matched("leh", "hello"));
+    fn fuzzy_match_basic_cases() {
+        for (query, text, expected) in [
+            ("hello", "hello", true),
+            ("hlo", "hello", true),
+            ("hlo", "Hello World", true),
+            ("", "anything", true),
+            ("xyz", "hello", false),
+            ("HELLO", "hello", true),
+            ("HeLlO", "HELLO", true),
+            ("ell", "hello", true),
+            ("leh", "hello", false),
+        ] {
+            assert_eq!(matched(query, text), expected, "{query} vs {text}");
+        }
     }
 
     #[test]
@@ -734,75 +718,52 @@ mod tests {
 
     #[test]
     fn move_single_not_selected_remaps_selection() {
-        let mut tracks = make_tracks(5); // [id0, id1, id2, id3, id4]
-        let selection = vec![1, 2]; // id1, id2 selected
-                                    // Move index 4 (id4) to position 0
+        let mut tracks = make_tracks(5);
+        let selection = vec![1, 2];
         let new_sel = reorder_tracks(&mut tracks, 0, &[4], selection);
         assert_eq!(tracks_ids(&tracks), ["id4", "id0", "id1", "id2", "id3"]);
-        // id1 was at 1, shifted right by 1 (id4 inserted before it) → 2
-        // id2 was at 2, shifted right by 1 → 3
         assert_eq!(new_sel, [2, 3]);
     }
 
     #[test]
     fn move_single_selected_remaps_selection() {
-        let mut tracks = make_tracks(5); // [id0, id1, id2, id3, id4]
-        let selection = vec![1, 2]; // id1, id2 selected
-                                    // Move index 2 (id2) to position 0
+        let mut tracks = make_tracks(5);
+        let selection = vec![1, 2];
         let new_sel = reorder_tracks(&mut tracks, 0, &[2], selection);
         assert_eq!(tracks_ids(&tracks), ["id2", "id0", "id1", "id3", "id4"]);
-        // id2 was moved to position 0
-        // id1 was at 1, shifted right by 1 (id2 inserted before it) → 2
         assert_eq!(new_sel, [0, 2]);
     }
 
     #[test]
     fn move_multiple_selected_remaps_selection() {
-        let mut tracks = make_tracks(6); // [id0, id1, id2, id3, id4, id5]
-        let selection = vec![1, 2, 4]; // id1, id2, id4 selected
-                                       // Move indices [1, 2] (id1, id2) to position 5 (after id5)
+        let mut tracks = make_tracks(6);
+        let selection = vec![1, 2, 4];
         let new_sel = reorder_tracks(&mut tracks, 5, &[1, 2], selection);
         assert_eq!(
             tracks_ids(&tracks),
             ["id0", "id3", "id4", "id1", "id2", "id5"]
         );
-        // id1 was moved to position 3
-        // id2 was moved to position 4
-        // id4 was at 4, removed 2 before it (id1, id2), so after_removal = 4 - 2 = 2
-        // adjusted_drop = 5 - 2 = 3; after_removal (2) < 3, so no insert_shift → 2
         assert_eq!(new_sel, [2, 3, 4]);
     }
 
     #[test]
     fn move_non_selected_above_selection() {
-        let mut tracks = make_tracks(5); // [id0, id1, id2, id3, id4]
-        let selection = vec![2, 3]; // id2, id3 selected
-                                    // Move index 0 (id0) to position 4 (end)
+        let mut tracks = make_tracks(5);
+        let selection = vec![2, 3];
         let new_sel = reorder_tracks(&mut tracks, 4, &[0], selection);
         assert_eq!(tracks_ids(&tracks), ["id1", "id2", "id3", "id0", "id4"]);
-        // id2 was at 2, removed 1 before it (id0), after_removal = 2 - 1 = 1
-        // adjusted_drop = 4 - 1 = 3; after_removal (1) < 3, no shift → 1
-        // id3 was at 3, removed 1 before it, after_removal = 3 - 1 = 2
-        // adjusted_drop = 3; after_removal (2) < 3, no shift → 2
         assert_eq!(new_sel, [1, 2]);
     }
 
     #[test]
     fn move_non_selected_between_selected() {
-        let mut tracks = make_tracks(6); // [id0, id1, id2, id3, id4, id5]
-        let selection = vec![1, 3, 4]; // id1, id3, id4 selected
-                                       // Move index 0 (id0) to position 2 (between id1 and id2)
+        let mut tracks = make_tracks(6);
+        let selection = vec![1, 3, 4];
         let new_sel = reorder_tracks(&mut tracks, 2, &[0], selection);
         assert_eq!(
             tracks_ids(&tracks),
             ["id1", "id0", "id2", "id3", "id4", "id5"]
         );
-        // id1 was at 1, removed 1 before it (id0), after_removal = 0
-        // adjusted_drop = 2 - 1 = 1; after_removal (0) < 1, no shift → 0
-        // id3 was at 3, removed 1 before it, after_removal = 2
-        // adjusted_drop = 1; after_removal (2) >= 1, shift by 1 → 3
-        // id4 was at 4, removed 1 before it, after_removal = 3
-        // adjusted_drop = 1; after_removal (3) >= 1, shift by 1 → 4
         assert_eq!(new_sel, [0, 3, 4]);
     }
 
@@ -815,9 +776,8 @@ mod tests {
 
     #[test]
     fn move_all_selected_to_front() {
-        let mut tracks = make_tracks(5); // [id0, id1, id2, id3, id4]
+        let mut tracks = make_tracks(5);
         let selection = vec![0, 1, 2, 3, 4];
-        // Move all to position 4 (they stay in order, just re-inserted)
         let new_sel = reorder_tracks(&mut tracks, 4, &[0, 1, 2, 3, 4], selection);
         assert_eq!(tracks_ids(&tracks), ["id0", "id1", "id2", "id3", "id4"]);
         assert_eq!(new_sel, [0, 1, 2, 3, 4]);
@@ -860,7 +820,6 @@ mod tests {
 
     #[test]
     fn urlencode_multibyte_utf8() {
-        // U+00E9 é -> UTF-8 C3 A9
         assert_eq!(urlencode("café"), "caf%C3%A9");
         assert_eq!(
             urlencode("初音ミク"),

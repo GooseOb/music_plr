@@ -58,7 +58,6 @@ pub fn card_row_id(pane: PaneId, rail: crate::app::update::operation::RailKey) -
     Id::from(format!("card_row:{pane}:{}", rail.slug()))
 }
 
-/// The message a scrollable reports when it moves to `offset`.
 pub(crate) fn scrolled(
     target: crate::app::update::operation::ScrollTarget,
     offset: iced::widget::scrollable::AbsoluteOffset,

@@ -458,7 +458,6 @@ impl MusicPlayer {
         self.pane(id).view_data()
     }
 
-    /// Mutably borrow a pane's active view state.
     #[inline]
     pub fn view_data_in_mut(&mut self, id: PaneId) -> &mut ViewData {
         self.pane_mut(id).view_data_mut()

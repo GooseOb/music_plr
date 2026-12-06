@@ -9,7 +9,6 @@ use crate::data::custom_providers::{
     CustomProvider, CustomProviderConnection, CustomProviderKind, S3Settings,
 };
 
-/// One editable text field of the custom-provider form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CustomProviderField {
     Name,
@@ -23,7 +22,6 @@ pub enum CustomProviderField {
     SecretKey,
 }
 
-/// State of the form's "test connection" probe.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum ConnectionTest {
     #[default]

@@ -30,29 +30,27 @@ const GITHUB_REPO: &str = "GooseOb/music_plr";
 /// Crate name on crates.io, the source of truth for the latest version.
 const CRATES_IO_NAME: &str = "goosemusic";
 
-/// Live status of the version-check / update pipeline, surfaced by the
-/// Settings `Updates` section and the update-toast logic.
+/// Live status of the version-check / update pipeline for this session,
+/// surfaced by the Settings `Updates` section and the update-toast logic.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum UpdateStatus {
-    /// No check has been performed yet this session.
     #[default]
     Unchecked,
-    /// A version check is in flight.
     Checking,
-    /// Up to date.
     UpToDate,
-    /// A newer release is available for download.
     Available {
         version: String,
         release_url: String,
         asset_url: String,
     },
-    /// An update is being downloaded / applied.
     /// `progress` is `(downloaded, total)` in bytes.
-    Updating { progress: (u64, u64) },
+    Updating {
+        progress: (u64, u64),
+    },
     /// The update was downloaded and staged; the app is about to restart.
-    UpdateApplied { version: String },
-    /// Check or download failed.
+    UpdateApplied {
+        version: String,
+    },
     Error(String),
     /// Installed via a package manager — can't self-update.
     PackageManaged,
@@ -66,15 +64,12 @@ pub enum VersionCheckOutcome {
     PackageManaged,
     /// No newer stable version on crates.io.
     UpToDate,
-    /// A newer release is available for download.
     Available {
         version: String,
         release_url: String,
         asset_url: String,
     },
 }
-
-// ── package-manager detection ───────────────────────────────────────
 
 /// Check whether the running binary can be replaced — i.e. whether we have
 /// write access to the directory containing it. This is a direct permission
@@ -91,8 +86,6 @@ pub fn can_self_update() -> bool {
     let probe = dir.join(format!(".goosemusic_write_test_{}", std::process::id()));
     std::fs::write(&probe, []).is_ok() && std::fs::remove_file(&probe).is_ok()
 }
-
-// ── crates.io version lookup ──────────────────────────────────────────
 
 /// Minimal crates.io response shape: one entry per published version.
 #[derive(Deserialize)]
@@ -233,8 +226,6 @@ fn asset_name() -> &'static str {
     }
 }
 
-// ── background operations ────────────────────────────────────────────
-
 /// Spawn a detached thread that queries crates.io for the latest stable
 /// version on the current major line, compares it against [`APP_VERSION`],
 /// and reports the outcome through `tx` as
@@ -321,10 +312,8 @@ fn download_and_staged_apply(
     url: &str,
     progress: impl Fn(u64, u64) + Send + 'static,
 ) -> std::result::Result<(), String> {
-    // 0. Fetch the expected SHA-256 sidecar published next to the asset.
     let expected_sha256 = fetch_expected_sha256(url)?;
 
-    // 1. Download the archive.
     let resp = net::download_agent()
         .get(url)
         .header("User-Agent", net::user_agent())
@@ -337,7 +326,6 @@ fn download_and_staged_apply(
         })?;
     let bytes = net::read_body(resp, progress).map_err(|e| format!("Download read failed: {e}"))?;
 
-    // 2. Verify SHA-256.
     let actual = net::sha256(&bytes);
     if actual != expected_sha256 {
         return Err(format!(
@@ -345,7 +333,6 @@ fn download_and_staged_apply(
         ));
     }
 
-    // 3. Extract the binary from the archive.
     let exe = std::env::current_exe().map_err(|e| format!("Cannot resolve exe path: {e}"))?;
     let exe_dir = exe.parent().unwrap_or_else(|| std::path::Path::new("."));
 
@@ -371,7 +358,6 @@ fn download_and_staged_apply(
         return Err("Extraction failed".to_string());
     }
 
-    // Locate the binary inside the extracted directory.
     let binary_name = if cfg!(windows) {
         "goosemusic.exe"
     } else {
@@ -389,7 +375,6 @@ fn download_and_staged_apply(
         ));
     }
 
-    // 4. Copy to <exe_dir>/goosemusic.updating{.exe}.
     let staging_name = if cfg!(windows) {
         "goosemusic.updating.exe"
     } else {
@@ -398,14 +383,12 @@ fn download_and_staged_apply(
     let staged = exe_dir.join(staging_name);
     std::fs::copy(&new_binary, &staged).map_err(|e| format!("Cannot stage new binary: {e}"))?;
 
-    // 5. Make it executable (Unix).
     #[cfg(unix)]
     {
         std::fs::set_permissions(&staged, std::os::unix::fs::PermissionsExt::from_mode(0o755))
             .map_err(|e| format!("Cannot set permissions: {e}"))?;
     }
 
-    // 6. Write + spawn a detached updater that replaces the binary after exit.
     let pid = std::process::id();
     let old_str = exe.to_string_lossy().to_string();
     let new_str = staged.to_string_lossy().to_string();
@@ -466,8 +449,6 @@ pub fn cleanup_stale_update() {
         }
     }
 }
-
-// ── MusicPlayer integration ────────────────────────────────────────
 
 impl MusicPlayer {
     /// Begin a background version check. Idempotent while a check or update is

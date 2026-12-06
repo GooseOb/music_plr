@@ -207,7 +207,6 @@ fn view_track_row_inner<'a>(
     .into()
 }
 
-// ── shared helpers ─────────────────────────────────────────────
 fn trailing_icon(icon: &'static [u8]) -> Element<'static, Message, AppTheme> {
     icons::icon(icon, theme::ICON_SIZE_MD)
         .style(icon_style_accent())

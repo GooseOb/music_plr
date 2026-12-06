@@ -10,6 +10,8 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-06
+
 ### Fixed
 
 - Crash when focusing or navigating the queue with only one track.
@@ -285,7 +287,8 @@ Plain lyrics are now displayed correctly when synced lyrics are not available.
 - Clearing non-main list selection on navigation.
 - Selection ordering; Ctrl+C / Ctrl+V now respect the hovered list.
 
-[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.7.2...HEAD
+[1.7.2]: https://github.com/GooseOb/music_plr/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/GooseOb/music_plr/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/GooseOb/music_plr/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/GooseOb/music_plr/compare/v1.6.0...v1.6.1

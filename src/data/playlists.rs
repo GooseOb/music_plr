@@ -166,30 +166,7 @@ mod tests {
     fn make_store(tracks: &[&str]) -> PlaylistStore {
         let playlist = Playlist {
             name: "Test".to_string(),
-            tracks: tracks
-                .iter()
-                .map(|s| {
-                    let mut providers = std::collections::HashMap::new();
-                    providers.insert(
-                        crate::providers::ProviderId::YouTube,
-                        crate::types::ProviderTrack {
-                            id: s.to_string(),
-                            url: s.to_string(),
-                            artist_ids: Vec::new(),
-                            duration: 0,
-                            thumbnail: String::new(),
-                            album: None,
-                            play_count: 0,
-                        },
-                    );
-                    Track {
-                        title: s.to_string(),
-                        artists: Vec::new(),
-                        source: crate::providers::ProviderId::YouTube,
-                        providers,
-                    }
-                })
-                .collect(),
+            tracks: tracks.iter().map(|s| mk(s)).collect(),
         };
         PlaylistStore {
             playlists: vec![playlist],
@@ -212,63 +189,23 @@ mod tests {
     }
 
     #[test]
-    fn insert_track_at_top() {
-        let mut store = make_store(&["a", "b", "c"]);
-        let new_track = mk("new");
-        store.insert_tracks_at(0, std::iter::once(&new_track), 0);
-        assert_eq!(
-            store.playlists[0]
+    fn insert_tracks_at_positions_and_dedup() {
+        for (position, inserted, expected) in [
+            (0, "new", vec!["new", "a", "b", "c"]),
+            (2, "new", vec!["a", "b", "new", "c"]),
+            (100, "new", vec!["a", "b", "c", "new"]),
+            (0, "a", vec!["a", "b", "c"]),
+        ] {
+            let mut store = make_store(&["a", "b", "c"]);
+            let new_track = mk(inserted);
+            store.insert_tracks_at(0, std::iter::once(&new_track), position);
+            let ids: Vec<_> = store.playlists[0]
                 .tracks
                 .iter()
                 .map(|t| t.provider_id(ProviderId::YouTube).unwrap_or(""))
-                .collect::<Vec<_>>(),
-            vec!["new", "a", "b", "c"]
-        );
-    }
-
-    #[test]
-    fn insert_track_at_position() {
-        let mut store = make_store(&["a", "b", "c"]);
-        let new_track = mk("new");
-        store.insert_tracks_at(0, std::iter::once(&new_track), 2);
-        assert_eq!(
-            store.playlists[0]
-                .tracks
-                .iter()
-                .map(|t| t.provider_id(ProviderId::YouTube).unwrap_or(""))
-                .collect::<Vec<_>>(),
-            vec!["a", "b", "new", "c"]
-        );
-    }
-
-    #[test]
-    fn insert_track_at_clamps_position() {
-        let mut store = make_store(&["a", "b", "c"]);
-        let new_track = mk("new");
-        store.insert_tracks_at(0, std::iter::once(&new_track), 100);
-        assert_eq!(
-            store.playlists[0]
-                .tracks
-                .iter()
-                .map(|t| t.provider_id(ProviderId::YouTube).unwrap_or(""))
-                .collect::<Vec<_>>(),
-            vec!["a", "b", "c", "new"]
-        );
-    }
-
-    #[test]
-    fn insert_track_at_dedup_ignored() {
-        let mut store = make_store(&["a", "b", "c"]);
-        let dup_track = mk("a");
-        store.insert_tracks_at(0, std::iter::once(&dup_track), 0);
-        assert_eq!(
-            store.playlists[0]
-                .tracks
-                .iter()
-                .map(|t| t.provider_id(ProviderId::YouTube).unwrap_or(""))
-                .collect::<Vec<_>>(),
-            vec!["a", "b", "c"]
-        );
+                .collect();
+            assert_eq!(ids, expected, "position {position}, inserted {inserted}");
+        }
     }
 
     #[test]
@@ -291,7 +228,6 @@ mod tests {
         let idx2 = store.create_at("Mix", store.playlists.len());
         assert_eq!(store.playlists[idx2].name, "Mix (3)");
         assert_eq!(idx2, store.playlists.len() - 1);
-        // Explicit position is honored.
         let idx3 = store.create_at("Top", 1);
         assert_eq!(idx3, 1);
         assert_eq!(store.playlists[idx3].name, "Top");

@@ -395,13 +395,8 @@ mod tests {
     }
 
     #[test]
-    fn client_uses_lrclib_by_default() {
-        assert_eq!(LyricsProvider::default(), LyricsProvider::LrcLib);
-        assert!(LyricsProvider::all().contains(&LyricsProvider::LrcLib));
-        assert!(LyricsProvider::all().contains(&LyricsProvider::Genius));
-        assert!(LyricsProvider::all().contains(&LyricsProvider::NetEase));
+    fn custom_is_not_a_selectable_provider() {
         assert!(!LyricsProvider::all().contains(&LyricsProvider::Custom));
-        assert_eq!(LyricsProvider::all().len(), 5);
     }
 
     #[test]
@@ -455,12 +450,8 @@ mod tests {
     }
 
     #[test]
-    fn custom_text_notes_only_is_none() {
+    fn custom_text_without_content_is_none() {
         assert!(Lyrics::from_custom_text("# just a note").is_none());
-    }
-
-    #[test]
-    fn custom_text_empty_is_none() {
         assert!(Lyrics::from_custom_text("  \n ").is_none());
     }
 

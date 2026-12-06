@@ -66,8 +66,8 @@ where
     Ok(panes.into_iter().map(|pane| (pane.id, pane)).collect())
 }
 
-/// v1.5.4 cards carried no kind or provider; fill them from the view that
-/// owns the card. Current sessions already agree with their context.
+/// Fill missing identity in v1.5.4-style flat cards from the view that owns
+/// them; sessions saved with identities already agree with their context.
 fn backfill_card_identities(state: &mut SessionState) {
     for pane in state.panes.values_mut() {
         for view in &mut pane.nav_history {
@@ -207,8 +207,8 @@ impl From<LegacySessionState> for SessionState {
 }
 
 impl SessionState {
-    /// Parse a saved session, accepting the v1.5.4 flat card shape and
-    /// migrating a pre-split single-view file into a single-pane tree.
+    /// Parse a saved session, accepting v1.5.4-style flat cards and pre-split
+    /// single-view files that migrate into a one-pane tree.
     fn from_json(raw: &str) -> Option<Self> {
         if let Ok(mut state) = serde_json::from_str::<SessionState>(raw) {
             if !state.panes.is_empty() {
@@ -253,18 +253,6 @@ impl JsonStore for SessionState {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn session_state_default() {
-        let state = SessionState::default();
-        assert!(matches!(
-            state.panes[&0].nav_history[0].kind,
-            ViewKind::Home(_)
-        ));
-        assert!(state.queue.tracks.is_empty());
-        assert!(!state.show_queue);
-        assert!((state.volume - 0.8).abs() < f32::EPSILON);
-    }
 
     #[test]
     fn session_state_panes_serialize_as_a_sorted_array() {

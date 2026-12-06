@@ -77,12 +77,10 @@ impl Track {
 }
 
 impl Track {
-    /// The provider id for `provider`, if known.
     pub fn provider_id(&self, provider: ProviderId) -> Option<&str> {
         self.providers.get(&provider).map(|t| t.id.as_str())
     }
 
-    /// The provider URL for `provider`, if known.
     pub fn provider_url(&self, provider: ProviderId) -> Option<&str> {
         self.providers.get(&provider).map(|t| t.url.as_str())
     }
@@ -119,7 +117,6 @@ impl Track {
         (!id.is_empty()).then_some((id.as_str(), self.source))
     }
 
-    /// Whether this track carries an identity for `provider`.
     pub fn has_provider(&self, provider: ProviderId) -> bool {
         self.providers.contains_key(&provider)
     }
@@ -147,7 +144,6 @@ impl Track {
         }
     }
 
-    /// Whether this track can be downloaded from `provider`.
     pub fn can_download_from(&self, provider: ProviderId) -> bool {
         provider.capabilities().download && self.providers.contains_key(&provider)
     }

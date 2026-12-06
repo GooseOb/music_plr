@@ -64,8 +64,8 @@ impl<'de> Deserialize<'de> for ArtistAlbumCard {
                 badge: compat.badge,
                 date: compat.date,
             },
-            // v1.5.4 stored flat cards without a provider; the session
-            // migration fills it from the owning artist page or section.
+            // v1.5.4-style cards without a provider get it from the owning
+            // artist page or section during the session migration.
             None => Self::new(
                 ProviderId::default(),
                 compat.legacy.id,
@@ -132,8 +132,8 @@ impl<'de> Deserialize<'de> for RelatedArtistCard {
                 card,
                 stat: compat.stat,
             },
-            // v1.5.4 stored flat cards without a provider; the session
-            // migration fills it from the owning artist page or section.
+            // v1.5.4-style cards without a provider get it from the owning
+            // artist page or section during the session migration.
             None => Self::new(
                 ProviderId::default(),
                 compat.legacy.id,
@@ -448,7 +448,6 @@ impl ArtistPage {
     }
 }
 
-/// Identifies one section of the artist page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ArtistSectionKind {
     Popular,
@@ -587,7 +586,6 @@ mod tests {
                 .is_some(),
             "YouTube albums should be served from cache"
         );
-        // And SoundCloud again too.
         assert!(state
             .serve_cached_section(ArtistSectionKind::Albums, ProviderId::SoundCloud)
             .is_some());

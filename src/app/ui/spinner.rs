@@ -25,10 +25,8 @@ pub struct Style {
     pub color: Color,
 }
 
-/// Styling function: maps a theme to a [`Spinner`] [`Style`].
 pub type StyleFn<'a> = Box<dyn Fn(&AppTheme) -> Style + 'a>;
 
-/// Theming interface for the [`Spinner`] widget, parameterized over a theme.
 pub trait Catalog {
     type Class<'a>;
 
