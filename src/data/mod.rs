@@ -19,6 +19,7 @@ pub mod downloads;
 pub mod home_cache;
 pub mod library;
 pub mod lyrics_cache;
+pub mod palette_state;
 pub mod playlists;
 pub mod s3_playlists;
 pub mod search_history;
@@ -110,6 +111,19 @@ pub trait JsonStore: Serialize + DeserializeOwned + Default {
 
     #[cfg(test)]
     fn save(&self) {}
+}
+
+/// Push `item` to the front of a newest-first list, moving duplicates up and
+/// capping the length. Returns whether anything changed, so stores only save
+/// when it did.
+fn push_recent(list: &mut Vec<String>, item: String, max: usize) -> bool {
+    if list.first() == Some(&item) {
+        return false;
+    }
+    list.retain(|existing| existing != &item);
+    list.insert(0, item);
+    list.truncate(max);
+    true
 }
 
 /// Write `value` to `path` as pretty JSON, creating the parent directory.

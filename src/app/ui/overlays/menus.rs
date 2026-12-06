@@ -108,7 +108,8 @@ pub(in crate::app::ui) fn view_context_menu<'a>(
 
     let actions = menu.actions(&player.stream_cache);
     let items = actions.iter().enumerate().map(|(i, action)| {
-        let (label, icon) = action_label(*action, n, player.strings);
+        let liked = player.is_track_liked(&menu.track);
+        let (label, icon) = action_label(*action, n, player.strings, liked);
         let focused = menu.anchor.hovered == Some(ContextMenuFocus::Item(i));
         let chevron = action.submenu().is_some();
         menu_item(
@@ -236,9 +237,14 @@ fn action_label(
     action: CtxAction,
     n: usize,
     tr: &crate::i18n::Strings,
+    liked: bool,
 ) -> (Cow<'_, str>, &'static [u8]) {
     match action {
         CtxAction::Play => (Cow::Borrowed(tr.ctx_play), icons::PLAY_ICON),
+        CtxAction::Like => (
+            Cow::Borrowed(if liked { tr.ctx_unlike } else { tr.ctx_like }),
+            icons::HEART_ICON,
+        ),
         CtxAction::Edit => (Cow::Borrowed(tr.ctx_edit), icons::EDIT_ICON),
         CtxAction::GoToArtist => (Cow::Borrowed(tr.ctx_go_to_artist), icons::ARTIST_ICON),
         CtxAction::AddToQueue => (
@@ -449,4 +455,19 @@ fn submenu_entries<'a>(
                 ContextMenuFocus::Sub(kind, i),
             )
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::i18n::Language;
+
+    #[test]
+    fn like_label_flips_for_a_liked_track() {
+        let strings = Language::En.strings();
+        let (label, _) = action_label(CtxAction::Like, 1, strings, false);
+        assert_eq!(label, strings.ctx_like);
+        let (label, _) = action_label(CtxAction::Like, 1, strings, true);
+        assert_eq!(label, strings.ctx_unlike);
+    }
 }

@@ -8,8 +8,25 @@
 use super::{Message, MusicPlayer, Shortcut};
 use crate::i18n::Strings;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CommandId {
+macro_rules! command_ids {
+    ($($id:ident),* $(,)?) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum CommandId {
+            $($id),*
+        }
+
+        impl CommandId {
+            /// Persisted id, derived from the variant name.
+            pub const fn token(self) -> &'static str {
+                match self {
+                    $(Self::$id => stringify!($id)),*
+                }
+            }
+        }
+    };
+}
+
+command_ids!(
     PlayPause,
     NextTrack,
     PreviousTrack,
@@ -44,7 +61,14 @@ pub enum CommandId {
     AddLocal,
     ImportPlaylist,
     CheckUpdates,
-}
+    ShuffleQueue,
+    RevealNowPlaying,
+    CreatePlaylist,
+    HomeRefresh,
+    RefreshServerPlaylists,
+    CycleProvider,
+    CycleScope,
+);
 
 /// A registry entry. `keywords` are untranslated on purpose: they are extra
 /// handles for the fuzzy filter (`lyrics` finds a label a locale words
@@ -263,9 +287,58 @@ pub const COMMANDS: &[Command] = &[
         keywords: "update version upgrade",
         keys: "",
     },
+    Command {
+        id: CommandId::ShuffleQueue,
+        label: |s| s.pal_shuffle,
+        keywords: "shuffle queue random mix",
+        keys: "",
+    },
+    Command {
+        id: CommandId::RevealNowPlaying,
+        label: |s| s.pal_reveal_now,
+        keywords: "reveal now playing current track jump",
+        keys: "",
+    },
+    Command {
+        id: CommandId::CreatePlaylist,
+        label: |s| s.pal_create_playlist,
+        keywords: "create new playlist",
+        keys: "",
+    },
+    Command {
+        id: CommandId::HomeRefresh,
+        label: |s| s.pal_home_refresh,
+        keywords: "refresh home feed reload",
+        keys: "",
+    },
+    Command {
+        id: CommandId::RefreshServerPlaylists,
+        label: |s| s.pal_refresh_server,
+        keywords: "refresh server playlists reload",
+        keys: "",
+    },
+    Command {
+        id: CommandId::CycleProvider,
+        label: |s| s.pal_next_provider,
+        keywords: "next search provider source switch",
+        keys: "Alt+P",
+    },
+    Command {
+        id: CommandId::CycleScope,
+        label: |s| s.pal_next_scope,
+        keywords: "next search scope cycle tab",
+        keys: "Alt+S",
+    },
 ];
 
 impl CommandId {
+    pub fn from_token(token: &str) -> Option<Self> {
+        COMMANDS
+            .iter()
+            .find(|command| command.id.token() == token)
+            .map(|command| command.id)
+    }
+
     /// The message that runs this action against the live player (the focused
     /// pane owns the view-level ones).
     pub fn message(self, player: &MusicPlayer) -> Message {
@@ -305,6 +378,13 @@ impl CommandId {
             Self::AddLocal => Message::AddLocalMusic,
             Self::ImportPlaylist => Message::OpenImportPlaylist,
             Self::CheckUpdates => Message::CheckForUpdates,
+            Self::ShuffleQueue => Message::ShuffleQueue,
+            Self::RevealNowPlaying => Message::RevealNowPlaying,
+            Self::CreatePlaylist => Message::CreatePlaylist,
+            Self::HomeRefresh => Message::HomeRefresh(pane),
+            Self::RefreshServerPlaylists => Message::RefreshServerPlaylists(None),
+            Self::CycleProvider => Message::Shortcut(Shortcut::CycleProvider(1)),
+            Self::CycleScope => Message::Shortcut(Shortcut::CycleScope(1)),
         }
     }
 }

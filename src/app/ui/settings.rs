@@ -307,7 +307,7 @@ fn theme_picker(player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
         player.strings.theme_lbl,
         theme::ThemeKind::ALL.iter().map(|&kind| {
             (
-                kind.label(),
+                player.strings.theme_label(kind),
                 player.config.theme_kind == kind,
                 Message::SettingsChanged(SettingsChange::Theme(kind)),
             )

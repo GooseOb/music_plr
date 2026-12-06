@@ -5,7 +5,10 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::providers::{ErrorKind, ProviderError, ProviderId};
+use crate::{
+    providers::{ErrorKind, ProviderError, ProviderId},
+    theme::ThemeKind,
+};
 
 /// Generous upper bound for one submenu label, so `with_search_marker` fills a single buffer.
 const SUBMENU_LABEL_CAPACITY: usize = 96;
@@ -201,6 +204,8 @@ pub struct Strings {
     pub no_downloaded_tracks: &'static str,
 
     pub ctx_play: &'static str,
+    pub ctx_like: &'static str,
+    pub ctx_unlike: &'static str,
     pub ctx_play_local: &'static str,
     pub ctx_edit: &'static str,
     pub ctx_go_to_artist: &'static str,
@@ -261,6 +266,8 @@ pub struct Strings {
     pub sec_appearance: &'static str,
     pub sec_dependencies: &'static str,
     pub theme_lbl: &'static str,
+    pub theme_dark: &'static str,
+    pub theme_light: &'static str,
     pub language_lbl: &'static str,
     pub default_provider_lbl: &'static str,
     pub cookie_browser_lbl: &'static str,
@@ -473,10 +480,41 @@ pub struct Strings {
     pub pal_next_pane: &'static str,
     pub pal_prev_pane: &'static str,
 
+    pub pal_shuffle: &'static str,
+    pub pal_reveal_now: &'static str,
+    pub pal_create_playlist: &'static str,
+    pub pal_home_refresh: &'static str,
+    pub pal_refresh_server: &'static str,
+    pub pal_next_provider: &'static str,
+    pub pal_next_scope: &'static str,
+    pub palette_set_fields: &'static str,
+    pub palette_set_values: &'static str,
+    pub palette_set_hint: &'static str,
+    pub palette_set_field_hint: &'static str,
+    pub palette_set_invalid: &'static str,
+    pub pal_set_on: &'static str,
+    pub pal_set_off: &'static str,
+    pub palette_set_title: fn(&str) -> String,
+    pub palette_set_volume: &'static str,
+    pub palette_set_seek: &'static str,
+    pub palette_set_provider: &'static str,
+    pub palette_set_lyrics_provider: &'static str,
+    pub palette_recent: &'static str,
+    pub palette_modes_hint: &'static str,
+    pub palette_set_range: fn(&str, &str) -> String,
+    pub palette_set_range_open: fn(&str) -> String,
+    pub palette_set_clamped: fn(&str) -> String,
     pub direction: Direction,
 }
 
 impl Strings {
+    pub fn theme_label(&self, kind: ThemeKind) -> &'static str {
+        match kind {
+            ThemeKind::Dark => self.theme_dark,
+            ThemeKind::Light => self.theme_light,
+        }
+    }
+
     pub fn search_placeholder(&self, provider: ProviderId) -> String {
         match provider {
             ProviderId::YouTube => self.search_youtube.into(),

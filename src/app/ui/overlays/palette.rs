@@ -3,8 +3,6 @@
 //! picker, and `PaletteMode::AddToPlaylist` narrows to the add-to-playlist
 //! picker.
 
-use std::borrow::Cow;
-
 use iced::{
     alignment,
     widget::{container, scrollable, text, text_input, Column, Container, MouseArea},
@@ -14,8 +12,9 @@ use iced::{
 use super::{theme, view_dialog, Message, MusicPlayer};
 use crate::{
     app::{
-        palette::{Palette, PaletteGroup, PaletteMode, PaletteRow},
-        ui::styles::{fg_secondary, scroll_padding},
+        palette::{Palette, PaletteGroup, PaletteMode, PaletteRow, PaletteSurface},
+        set_field::{RowAccent, SetFieldKind},
+        ui::styles::{fg_accent, fg_danger, fg_secondary, scroll_padding},
     },
     theme::AppTheme,
 };
@@ -35,9 +34,10 @@ pub(super) fn view_palette<'a>(
     let strings = player.strings;
     let dir = strings.direction;
     let rows = palette.rows(player);
+    let empty = rows.is_empty();
 
     let mut group = None;
-    let list = rows.iter().enumerate().flat_map(|(pos, row)| {
+    let list = rows.into_iter().enumerate().flat_map(|(pos, row)| {
         let new_group = group != Some(row.group);
         group = Some(row.group);
         new_group
@@ -46,7 +46,7 @@ pub(super) fn view_palette<'a>(
             .chain([row_view(player, palette, pos, row)])
     });
 
-    let list: Element<'_, Message, AppTheme> = if rows.is_empty() {
+    let list: Element<'_, Message, AppTheme> = if empty {
         Container::new(
             text(strings.no_results_found)
                 .style(fg_secondary())
@@ -66,7 +66,14 @@ pub(super) fn view_palette<'a>(
         .into()
     };
 
-    let placeholder = if palette.mode == PaletteMode::All {
+    let in_set = !matches!(palette.surface, PaletteSurface::Search);
+    let placeholder = if in_set {
+        if matches!(palette.surface, PaletteSurface::Set { field: Some(_), .. }) {
+            strings.palette_set_hint
+        } else {
+            strings.palette_set_field_hint
+        }
+    } else if palette.mode == PaletteMode::All {
         strings.palette_hint
     } else {
         strings.find_in_list
@@ -78,18 +85,11 @@ pub(super) fn view_palette<'a>(
         .id(palette_input_id())
         .width(Length::Fill);
 
-    let title = match &palette.mode {
-        PaletteMode::AddToPlaylist(add) => {
-            let title = if add.indices.len() > 1 {
-                Cow::Owned((strings.ctx_add_to_playlist_n)(add.indices.len()))
-            } else {
-                Cow::Borrowed(strings.ctx_add_to_playlist)
-            };
-            Some(text(title).size(theme::TEXT_SIZE_LG).into())
-        }
-        _ => None,
-    };
-    let children = title.into_iter().chain([input.into(), list]);
+    let title = palette_title(player, palette);
+    let hint = palette_hint(player, palette);
+
+    // Fixed slots keep the input at the same tree position when `=` is typed.
+    let children = [title, input.into(), hint, list];
 
     view_dialog(
         Column::with_children(children)
@@ -101,6 +101,61 @@ pub(super) fn view_palette<'a>(
             .into(),
         Message::CloseDialog,
     )
+}
+
+fn palette_title<'a>(
+    player: &'a MusicPlayer,
+    palette: &'a Palette,
+) -> Element<'a, Message, AppTheme> {
+    let strings = player.strings;
+    match &palette.mode {
+        PaletteMode::AddToPlaylist(add) => Some(if add.indices.len() > 1 {
+            text((strings.ctx_add_to_playlist_n)(add.indices.len()))
+        } else {
+            text(strings.ctx_add_to_playlist)
+        }),
+        _ => match &palette.surface {
+            PaletteSurface::Set {
+                field: Some(field), ..
+            } => Some(text((strings.palette_set_title)((field.field().label)(
+                strings,
+            )))),
+            PaletteSurface::Set { field: None, .. } => Some(text(strings.palette_set_fields)),
+            PaletteSurface::Search => palette.filter.title(strings).map(text),
+        },
+    }
+    .map(|element| element.size(theme::TEXT_SIZE_LG))
+    .into()
+}
+
+fn palette_hint<'a>(
+    player: &'a MusicPlayer,
+    palette: &'a Palette,
+) -> Element<'a, Message, AppTheme> {
+    let has_hint = matches!(
+        &palette.surface,
+        PaletteSurface::Set {
+            field: Some(field),
+            ..
+        } if field.kind() == SetFieldKind::Numeric
+    );
+    let at_mode_home = match &palette.surface {
+        PaletteSurface::Search => true,
+        PaletteSurface::Set { field: None, value } => value.is_empty(),
+        PaletteSurface::Set { .. } => false,
+    };
+    let show_modes = palette.mode == PaletteMode::All
+        && at_mode_home
+        && palette.effective_query().trim().is_empty();
+    let hint = if has_hint {
+        Some(text(palette.set_hint(player)))
+    } else if show_modes {
+        Some(text(player.strings.palette_modes_hint))
+    } else {
+        None
+    };
+    hint.map(|element| element.size(theme::TEXT_SIZE_SM).style(fg_secondary()))
+        .into()
 }
 
 fn group_header(group: PaletteGroup, player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
@@ -121,43 +176,46 @@ fn row_view<'a>(
     player: &'a MusicPlayer,
     palette: &'a Palette,
     pos: usize,
-    row: &PaletteRow,
+    row: PaletteRow<'a>,
 ) -> Element<'a, Message, AppTheme> {
     let dir = player.strings.direction;
+    let accent = row.accent;
     // Labels are pinned to one line and clipped inside their own box: the row
     // height is fixed (so the scroll offset can be computed), and a long title
     // must not wrap into the next row or run under the detail.
-    let label = Container::new(
-        text(row.label.clone())
-            .size(theme::TEXT_SIZE_MD)
-            .wrapping(iced::widget::text::Wrapping::None),
-    )
-    .width(Length::Fill)
-    .align_x(dir.align())
-    .clip(true);
+    let mut label = text(row.label)
+        .size(theme::TEXT_SIZE_MD)
+        .wrapping(iced::widget::text::Wrapping::None);
+    if accent == Some(RowAccent::OnLabel) {
+        label = label.style(fg_accent());
+    } else if accent == Some(RowAccent::OffLabel) {
+        label = label.style(fg_danger());
+    }
+    let label = Container::new(label)
+        .width(Length::Fill)
+        .align_x(dir.align())
+        .clip(true);
     let content = dir
-        .row(
-            [label.into()]
-                .into_iter()
-                .chain(row.detail.as_ref().map(|detail| {
-                    text(detail.clone())
-                        .size(theme::TEXT_SIZE_MD)
-                        .wrapping(iced::widget::text::Wrapping::None)
-                        .style(fg_secondary())
-                        .into()
-                })),
-        )
-        .spacing(theme::SPACING_MD)
+        .row([label.into()].into_iter().chain(row.detail.map(|detail| {
+            let value = text(detail);
+            let value = match accent {
+                Some(RowAccent::OnDetail) => value.style(fg_accent()),
+                Some(RowAccent::OffDetail) => value.style(fg_danger()),
+                _ => value.style(fg_secondary()),
+            };
+            value
+                .size(theme::TEXT_SIZE_MD)
+                .wrapping(iced::widget::text::Wrapping::None)
+                .into()
+        })))
         .align_y(alignment::Vertical::Center)
-        .width(Length::Fill);
-    let padded = Container::new(content)
-        .padding([theme::SPACING_SM, theme::SPACING_MD])
+        .width(Length::Fill)
         .height(theme::PALETTE_ROW_HEIGHT)
-        .align_y(alignment::Vertical::Center)
-        .width(Length::Fill);
+        .spacing(theme::SPACING_MD)
+        .padding([theme::SPACING_SM, theme::SPACING_MD]);
     let selected = pos == palette.selected;
     let highlighted = Container::new(
-        MouseArea::new(padded)
+        MouseArea::new(content)
             .on_press(Message::PaletteRun(pos))
             .on_enter(Message::PaletteHover(pos))
             .interaction(iced::mouse::Interaction::Pointer),

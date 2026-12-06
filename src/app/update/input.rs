@@ -77,10 +77,7 @@ fn apply_menu_shortcut(
                     .map(|p| kind.entry_message(*p, menu)),
                 None => None,
             };
-            match message {
-                Some(m) => Task::done(m),
-                None => Task::none(),
-            }
+            message.map_or_else(Task::none, Task::done)
         }
         _ => Task::none(),
     }
@@ -141,10 +138,9 @@ fn step_context_menu_focus(
         }
     };
     let next = step(current, count, dir)?;
-    Some(match kind {
-        Some(kind) => ContextMenuFocus::Sub(kind, next),
-        None => ContextMenuFocus::Item(next),
-    })
+    Some(kind.map_or(ContextMenuFocus::Item(next), |kind| {
+        ContextMenuFocus::Sub(kind, next)
+    }))
 }
 
 fn context_menu_horizontal(menu: &mut ContextMenuState, cache: &StreamCache) {
@@ -207,6 +203,11 @@ impl MusicPlayer {
     #[allow(clippy::too_many_lines)]
     pub fn apply_shortcut(&mut self, shortcut: crate::app::Shortcut) -> Task<Message> {
         use crate::app::Shortcut as S;
+        if matches!(shortcut, S::Escape) {
+            if let Some(task) = self.palette_escape() {
+                return task;
+            }
+        }
         if let Some(dialog) = self.dialog.as_mut() {
             if matches!(shortcut, S::Escape) {
                 if matches!(dialog, Dialog::Edit(_)) && self.edit_manual_open() {
@@ -412,6 +413,7 @@ impl MusicPlayer {
             S::PaletteStep(dir) => self.step_palette(dir),
             S::PaletteEdge(first) => self.move_palette_to(first),
             S::PaletteConfirm { play } => self.confirm_palette(play),
+            S::PaletteTab(dir) => self.palette_tab(dir),
             _ => Task::none(),
         }
     }

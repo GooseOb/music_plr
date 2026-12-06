@@ -16,17 +16,7 @@ impl JsonStore for SearchHistory {
 
 impl SearchHistory {
     pub fn push(&mut self, query: String, max_stored: usize) {
-        if let Some(index) = self.queries.iter().position(|q| q == &query) {
-            if index != 0 {
-                self.queries.remove(index);
-                self.queries.insert(0, query);
-                self.save();
-            }
-        } else {
-            self.queries.insert(0, query);
-            if self.queries.len() > max_stored {
-                self.queries.truncate(max_stored);
-            }
+        if super::push_recent(&mut self.queries, query, max_stored) {
             self.save();
         }
     }

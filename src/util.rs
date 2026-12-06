@@ -304,6 +304,50 @@ impl FuzzyQuery {
         }
         needles.peek().is_none()
     }
+
+    /// Relevance of the best subsequence match: rewards exact, prefix,
+    /// substring and word-boundary hits, and penalizes gaps between letters.
+    pub fn score(&self, text: &str) -> Option<i32> {
+        if self.needles.is_empty() {
+            return Some(0);
+        }
+        let chars: Vec<char> = folded(text).collect();
+        let needle = self.needles.as_slice();
+        let mut matched = 0;
+        let mut score = 0;
+        let mut previous = None;
+        for (index, &c) in chars.iter().enumerate() {
+            if needle[matched] == c {
+                score += 10;
+                match previous {
+                    Some(p) if index == p + 1 => score += 5,
+                    Some(p) => score -= i32::try_from(index - p - 1).unwrap_or(i32::MAX),
+                    None if index == 0 || is_boundary(chars[index - 1]) => score += 8,
+                    None => score -= i32::try_from(index).unwrap_or(i32::MAX),
+                }
+                previous = Some(index);
+                matched += 1;
+                if matched == needle.len() {
+                    break;
+                }
+            }
+        }
+        if matched != needle.len() {
+            return None;
+        }
+        if chars.as_slice() == needle {
+            score += 100;
+        } else if chars.starts_with(needle) {
+            score += 30;
+        } else if chars.windows(needle.len()).any(|window| window == needle) {
+            score += 20;
+        }
+        Some(score)
+    }
+}
+
+fn is_boundary(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '-' | '_' | '/' | ':' | '(' | ')')
 }
 
 pub fn sorted_targets(indices: &[usize]) -> std::iter::Peekable<std::vec::IntoIter<usize>> {
@@ -485,6 +529,24 @@ pub fn file_segment(id: &str) -> String {
 mod tests {
     use super::*;
     use crate::types::Track;
+
+    #[test]
+    fn fuzzy_score_rewards_exact_and_prefix_matches() {
+        let query = FuzzyQuery::new("play");
+        let exact = query.score("play").unwrap();
+        let prefix = query.score("playlist").unwrap();
+        let scattered = query.score("p l a y").unwrap();
+        assert!(exact > prefix, "{exact} <= {prefix}");
+        assert!(prefix > scattered, "{prefix} <= {scattered}");
+    }
+
+    #[test]
+    fn fuzzy_score_ignores_case_and_accents() {
+        assert_eq!(
+            FuzzyQuery::new("motör").score("Motorhead"),
+            FuzzyQuery::new("motor").score("Motorhead")
+        );
+    }
 
     #[test]
     fn formats_count_boundaries() {

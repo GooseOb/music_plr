@@ -164,6 +164,7 @@ pub enum DefaultCtxAction {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CtxAction {
     Play,
+    Like,
     AddToQueue,
     Edit,
     GoToArtist,
@@ -191,6 +192,7 @@ impl CtxAction {
             CtxAction::ClearCache => Some(SubmenuKind::ClearCache),
             CtxAction::Edit
             | CtxAction::OpenInBrowser
+            | CtxAction::Like
             | CtxAction::AddToQueue
             | CtxAction::AddToPlaylist
             | CtxAction::RemoveFromQueue
@@ -205,6 +207,7 @@ impl CtxAction {
         use super::message::Message;
         match self {
             CtxAction::Play => Message::ContextMenuPlayTrack(menu.pos),
+            CtxAction::Like => Message::ToggleTrackLike(menu.pos),
             CtxAction::AddToQueue => {
                 Message::ContextMenuAddToQueue(menu.pos.pane, menu.target_indices.clone())
             }
@@ -345,10 +348,11 @@ impl ContextMenuState {
     /// offer removal from the trashbin instead of adding. `OpenInBrowser` is
     /// shown only when some provider identity on the track addresses a page.
     pub fn actions(&self, cache: &StreamCache) -> Vec<CtxAction> {
-        let mut v = Vec::with_capacity(12);
+        let mut v = Vec::with_capacity(13);
         if !self.is_trashed {
             v.push(CtxAction::Play);
         }
+        v.push(CtxAction::Like);
         v.push(CtxAction::AddToQueue);
         // A manual-search result is a transient row inside the Edit popup's
         // own editor; editing it there would replace the editor itself.

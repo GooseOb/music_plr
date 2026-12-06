@@ -17,6 +17,7 @@ mod lyrics_state;
 mod message;
 pub mod palette;
 pub mod pane;
+pub mod set_field;
 mod shortcut;
 mod state;
 mod translate_dialog;

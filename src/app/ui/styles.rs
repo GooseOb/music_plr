@@ -96,6 +96,12 @@ pub fn fg_accent() -> impl Fn(&AppTheme) -> text::Style + 'static {
     }
 }
 
+pub fn fg_danger() -> impl Fn(&AppTheme) -> text::Style + 'static {
+    |theme| text::Style {
+        color: theme.palette.danger.into(),
+    }
+}
+
 pub fn fg_tab(active: bool) -> impl Fn(&AppTheme) -> text::Style + 'static {
     move |theme| text::Style {
         color: if active {

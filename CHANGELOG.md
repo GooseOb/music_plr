@@ -10,6 +10,16 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+### Added
+
+- Command palette: `=` mode for setting any value, mode markers and `Tab` cycling, fuzzy ranking, recent commands, and saved query history.
+- Like/unlike in the track context menu.
+- Seven more palette commands: shuffle queue, reveal now playing, create playlist, refresh Home and server playlists, next provider and next scope.
+
+### Changed
+
+- Theme names in Settings are localized; palette theme values stay `dark` / `light` in every language.
+
 ## [1.7.2] - 2026-12-06
 
 ### Fixed

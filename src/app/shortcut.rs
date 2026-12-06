@@ -71,6 +71,7 @@ pub enum Shortcut {
     PaletteStep(isize),
     PaletteEdge(bool),
     PaletteConfirm { play: bool },
+    PaletteTab(isize),
 }
 
 fn mods(modifiers: Modifiers) -> (bool, bool, bool) {
@@ -237,6 +238,7 @@ pub fn match_palette(event: Event, status: Status, _window: window::Id) -> Optio
         Code::Enter => s(Shortcut::PaletteConfirm {
             play: modifiers.shift(),
         }),
+        Code::Tab => s(Shortcut::PaletteTab(if modifiers.shift() { -1 } else { 1 })),
         _ => None,
     }
 }

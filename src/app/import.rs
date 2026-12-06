@@ -460,7 +460,7 @@ mod tests {
             ),
         ] {
             let dialog = ImportPlaylistDialog {
-                patterns: patterns.iter().map(|s| s.to_string()).collect(),
+                patterns: patterns.iter().map(ToString::to_string).collect(),
                 ..Default::default()
             };
             assert_eq!(

@@ -23,11 +23,16 @@ pub enum ThemeKind {
 impl ThemeKind {
     pub const ALL: [ThemeKind; 2] = [ThemeKind::Dark, ThemeKind::Light];
 
-    pub fn label(self) -> &'static str {
+    /// Stable, untranslated token used by the `=theme` palette field.
+    pub fn token(self) -> &'static str {
         match self {
-            ThemeKind::Dark => "Dark",
-            ThemeKind::Light => "Light",
+            ThemeKind::Dark => "dark",
+            ThemeKind::Light => "light",
         }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL.iter().copied().find(|kind| kind.token() == value)
     }
 
     pub fn palette(self) -> Palette {

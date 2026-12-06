@@ -25,9 +25,9 @@ use crate::{
     audio::AudioPlayer,
     data::{
         cache::StreamCache, config::Config, custom_providers::CustomProviderStore,
-        downloads::DownloadRegistry, library::LibraryStore, playlists::PlaylistStore,
-        search_history::SearchHistory, session::SessionState, thumbnails::ThumbnailIndex,
-        JsonStore,
+        downloads::DownloadRegistry, library::LibraryStore, palette_state::PaletteState,
+        playlists::PlaylistStore, search_history::SearchHistory, session::SessionState,
+        thumbnails::ThumbnailIndex, JsonStore,
     },
     i18n::Strings,
     load_state::LoadState,
@@ -170,6 +170,8 @@ pub struct MusicPlayer {
     pub lyrics_requests: std::collections::HashSet<(String, crate::lyrics::LyricsProvider)>,
 
     pub search_history: SearchHistory,
+    /// Palette query and command history, kept in memory and saved on change.
+    pub palette_state: PaletteState,
     pub stream_cache: StreamCache,
     pub pending_cache_id: Option<PendingCache>,
     /// Per-track volume-normalization gains, computed in the background and
@@ -314,6 +316,7 @@ impl MusicPlayer {
         let mut player = Self {
             audio: AudioPlayer::new(0.8),
             search_history: SearchHistory::load(),
+            palette_state: PaletteState::load(),
             stream_cache: StreamCache::new(config.cache_max_size_mb),
             pending_cache_id: None,
             normalization_cache: crate::audio::load_gains(),

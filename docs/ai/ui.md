@@ -150,9 +150,11 @@ shelf it rides in, if any.
 ## Palette
 
 `app/palette.rs` + `app/command.rs`, `Dialog::Palette`. `F1` / `?` / `Ctrl+P`
-(or `Cmd+P`) opens the full surface over four fixed groups — Commands, Views,
-Library, Playlists. `Ctrl+K` opens the same overlay in `PaletteMode::Playlists`;
-`PaletteMode::AddToPlaylist(PendingAdd)` is the context-menu add target.
+(or `Cmd+P`) opens the full surface; `Ctrl+K` opens the same overlay in
+`PaletteMode::Playlists`, and `PaletteMode::AddToPlaylist(PendingAdd)` is the
+context-menu add target. The full surface has fixed groups — Recent, Commands,
+Views, Library, Playlists — plus the set-value groups; the pickers only offer
+playlists and ignore filter markers.
 
 `Palette::rows` filters with `FuzzyQuery` against the localized label *and* the
 command's untranslated `keywords`, so a command stays findable by a word its
@@ -179,6 +181,33 @@ hover guard expires.
 
 Extend the action list in `app/command.rs` (label fn, keywords, key hint), never
 in the view.
+
+- `FuzzyQuery::score` ranks matches by exact/prefix/substring/word-boundary hits
+  and gaps; `Palette::rows` sorts within each fixed group by that score.
+- The empty-query home shows a `Recent` group of the last commands run, deduped
+  from the full Commands group. Past queries and command tokens live in
+  `PaletteState` (newest first), held on `MusicPlayer` and saved on change; the
+  query cap follows `max_search_history_stored`. Up at the first row and Down at
+  the last row walk that history. Set queries are not saved, so values typed
+  into a field stay out of it.
+- A leading `=` opens `PaletteSurface::Set`, backed by the registry in
+  `app/set_field.rs` — one entry per `SettingsChange` plus volume and seek-to,
+  each with its own token. With no field committed the rows are fields;
+  committing one (typing its id, Enter on a row, or Tab) rewrites the input to
+  `= <id> ` and shows that field's options, or a hint under the input for
+  free-form text. Tab completes the selected field or option value; Escape
+  backs out one level before closing. Numeric fields declare bounds: the hint
+  shows the range (or minimum), a value outside it shows a clamp warning and is
+  clamped on apply. Options apply through `Message::SettingsChanged`, volume and
+  seek through their playback messages; an invalid value keeps the palette open
+  with a toast.
+- In the full palette Tab cycles All → Commands → Views → Library → Playlists →
+  Set, and `>`/`^`/`#`/`@` at the start jump straight to
+  Commands/Views/Playlists/Library. Each stop writes its marker into the input
+  (`=` for Set, empty for All), and only marked queries have the prefix stripped
+  before fuzzy matching. `PaletteFilter::split` owns that parsing for both the
+  input handler and row filtering. The empty-query hint line lists these
+  shortcuts and appears only in the full palette, never in the playlist pickers.
 
 ## Home
 

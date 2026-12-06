@@ -130,24 +130,28 @@ impl MusicPlayer {
                 }
             }
             SettingsChange::ProviderEnabled(provider, enabled) => {
-                self.set_config(|c| {
-                    if enabled {
-                        c.disabled_providers.remove(&provider);
-                    } else {
-                        c.disabled_providers.insert(provider);
-                    }
-                });
-                self.reconcile_provider_refs();
-                self.save_session();
-                if enabled && provider.is_custom() {
-                    // A server's playlist index is hidden while it is off, so
-                    // fetch it again as soon as it comes back.
-                    let _ = self.refresh_server_playlists(Some(provider));
-                }
+                self.set_provider_enabled(provider, enabled);
             }
             SettingsChange::LyricsProviderEnabled(provider, enabled) => {
                 self.set_lyrics_provider_enabled(provider, enabled);
             }
+        }
+    }
+
+    fn set_provider_enabled(&mut self, provider: ProviderId, enabled: bool) {
+        self.set_config(|c| {
+            if enabled {
+                c.disabled_providers.remove(&provider);
+            } else {
+                c.disabled_providers.insert(provider);
+            }
+        });
+        self.reconcile_provider_refs();
+        self.save_session();
+        if enabled && provider.is_custom() {
+            // A server's playlist index is hidden while it is off, so
+            // fetch it again as soon as it comes back.
+            let _ = self.refresh_server_playlists(Some(provider));
         }
     }
 
