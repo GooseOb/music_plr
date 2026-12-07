@@ -174,12 +174,14 @@ impl crate::app::MusicPlayer {
             }
             Message::Shortcut(shortcut) => self.apply_shortcut(shortcut),
             Message::LyricsEditorAction(pane, action) => {
+                let mut selection = None;
                 if !matches!(action, iced::widget::text_editor::Action::Edit(_)) {
                     if let Some(state) = &mut self.pane_mut(pane).lyrics {
                         state.editor.perform(action);
+                        selection = state.editor.selection();
                     }
                 }
-                Task::none()
+                self.publish_primary_from_editor(selection)
             }
             Message::CopyLyrics(pane) => {
                 let Some(state) = &self.pane(pane).lyrics else {
@@ -201,20 +203,25 @@ impl crate::app::MusicPlayer {
                 self.notify(self.strings.lyrics_copied);
                 iced::clipboard::write(text)
             }
+            Message::PrimarySelectionChanged(text) => self.publish_primary_selection(text),
             Message::SelectLyricLine(pane, idx) => self.select_lyric_line(pane, idx),
             Message::LyricNoteAction(pane, action) => {
+                let mut selection = None;
                 if let Some(state) = &mut self.pane_mut(pane).lyrics {
                     state.note_editor.perform(action);
+                    selection = state.note_editor.selection();
                 }
-                Task::none()
+                self.publish_primary_from_editor(selection)
             }
             Message::CustomLyricsEditorAction(pane, action) => {
+                let mut selection = None;
                 if let Some(state) = &mut self.pane_mut(pane).lyrics {
                     if state.editing {
                         state.edit_content.perform(action);
+                        selection = state.edit_content.selection();
                     }
                 }
-                Task::none()
+                self.publish_primary_from_editor(selection)
             }
             Message::StartCustomLyricsEdit(pane) => {
                 self.start_custom_lyrics_edit(pane);
@@ -251,10 +258,7 @@ impl crate::app::MusicPlayer {
                 self.handle_translate_language_submit();
                 Task::none()
             }
-            Message::TranslatePromptAction(action) => {
-                self.handle_translate_prompt_action(action);
-                Task::none()
-            }
+            Message::TranslatePromptAction(action) => self.handle_translate_prompt_action(action),
             Message::TranslateResetPrompt => {
                 self.handle_translate_reset_prompt();
                 Task::none()
@@ -569,7 +573,16 @@ impl crate::app::MusicPlayer {
             Message::SetLyricsViewMode(pane, mode) => self.set_lyrics_view_mode(pane, mode),
             Message::LyricsLineClicked(pane, secs) => {
                 self.seek_to_seconds(secs);
-                self.maybe_autoscroll_lyrics(pane)
+                let text = self
+                    .pane(pane)
+                    .lyrics
+                    .as_ref()
+                    .and_then(|state| state.displayed_lyrics())
+                    .and_then(|lyrics| lyrics.lines.iter().find(|line| line.time == Some(secs)))
+                    .map(|line| line.text.clone())
+                    .unwrap_or_default();
+                let primary = self.publish_primary_selection(text);
+                Task::batch([self.maybe_autoscroll_lyrics(pane), primary])
             }
             Message::SelectLyricsProvider(pane, id) => {
                 self.handle_select_lyrics_provider(pane, id);

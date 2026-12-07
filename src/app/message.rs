@@ -336,6 +336,7 @@ pub enum Message {
     SelectLyricsTranslation(PaneId, Option<String>),
     LyricsEditorAction(PaneId, iced::widget::text_editor::Action),
     CopyLyrics(PaneId),
+    PrimarySelectionChanged(String),
     SelectLyricLine(PaneId, usize),
     LyricNoteAction(PaneId, iced::widget::text_editor::Action),
     StartCustomLyricsEdit(PaneId),

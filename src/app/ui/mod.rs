@@ -17,6 +17,7 @@ pub(crate) mod lyrics;
 mod overlays;
 mod playbar;
 mod playlist;
+pub(crate) mod primary_selection;
 pub(crate) mod progress_bar;
 mod queue;
 pub(crate) mod right_click;

@@ -9,6 +9,7 @@ use iced::{
 use super::{theme, view_dialog, Message, MusicPlayer};
 use crate::{
     app::ui::{
+        primary_selection::selectable_input,
         shared_components::{dialog_button, dialog_button_row},
         styles::{button_style_primary, fg_secondary},
     },
@@ -21,12 +22,14 @@ pub(super) fn view_translate_dialog<'a>(
 ) -> Element<'a, Message, AppTheme> {
     let tr = player.strings;
     let translating = player.translation_in_flight(dialog.pane);
-    let language = text_input(tr.translate_language_lbl, &dialog.language)
-        .on_input(Message::TranslateLanguageChanged)
-        .on_submit(Message::TranslateLanguageSubmit)
-        .align_x(tr.direction.align())
-        .padding(theme::SPACING_SM)
-        .into();
+    let language = selectable_input(
+        &dialog.language,
+        text_input(tr.translate_language_lbl, &dialog.language)
+            .on_input(Message::TranslateLanguageChanged)
+            .on_submit(Message::TranslateLanguageSubmit)
+            .align_x(tr.direction.align())
+            .padding(theme::SPACING_SM),
+    );
     let prompt = iced::widget::text_editor(&dialog.prompt)
         .on_action(Message::TranslatePromptAction)
         .padding(theme::SPACING_SM)

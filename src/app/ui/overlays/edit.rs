@@ -12,6 +12,7 @@ use crate::{
     app::{
         pane::MANUAL_SEARCH_PANE_ID,
         ui::{
+            primary_selection::selectable_input,
             shared_components::{
                 dialog_button, dialog_button_row, disabled_text_input_row, empty_state,
                 loading_state, scope_tab_row, search_button, text_button, text_input_row,
@@ -271,14 +272,16 @@ pub(super) fn view_edit_manual_search<'a>(
     let tr = player.strings;
 
     let placeholder = tr.search_placeholder(manual.provider);
-    let query = text_input(&placeholder, &manual.query)
-        .on_input(Message::EditTrackManualQuery)
-        .on_submit(Message::EditTrackManualRun)
-        .align_x(tr.direction.align())
-        .padding([theme::SPACING_SM, theme::SPACING_MD])
-        .id(edit_manual_search_input_id())
-        .width(Length::Fill)
-        .into();
+    let query = selectable_input(
+        &manual.query,
+        text_input(&placeholder, &manual.query)
+            .on_input(Message::EditTrackManualQuery)
+            .on_submit(Message::EditTrackManualRun)
+            .align_x(tr.direction.align())
+            .padding([theme::SPACING_SM, theme::SPACING_MD])
+            .id(edit_manual_search_input_id())
+            .width(Length::Fill),
+    );
     let search_btn = search_button(manual.can_run().then_some(Message::EditTrackManualRun));
 
     let scopes = scope_tab_row(

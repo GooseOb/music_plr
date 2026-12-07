@@ -8,6 +8,7 @@ use iced::{
 };
 
 use super::{
+    primary_selection::selectable_input,
     shared_components::{
         empty_state, icon_button, inner_row_layout, loading_state, search_button, text_button,
         thumbnail, thumbnail_mosaic, toggle_bookmark_button, track_row,
@@ -67,7 +68,8 @@ pub(super) fn view_search_bar(
     // Release-only wrapper: press passes through to the input untouched
     // (native focus + cursor placement), release reports the click so the
     // pane can be focused without cursor hit-testing.
-    let input = MouseArea::new(
+    let input = MouseArea::new(selectable_input(
+        &pane_state.search_query,
         text_input(
             player
                 .strings
@@ -81,7 +83,7 @@ pub(super) fn view_search_bar(
         .padding([theme::SPACING_SM, theme::SPACING_MD])
         .id(search_input_id(pane))
         .width(Length::Fill),
-    )
+    ))
     .on_release(Message::SearchInputClicked(pane))
     .into();
 
@@ -489,13 +491,15 @@ pub(super) fn track_page_header<'a>(
             placeholder,
             value,
             on_input,
-        } => text_input(placeholder, value)
-            .on_input(on_input)
-            .align_x(align)
-            .size(theme::TEXT_SIZE_LG)
-            .padding([theme::SPACING_XS, theme::SPACING_SM])
-            .width(Length::Fill)
-            .into(),
+        } => selectable_input(
+            value,
+            text_input(placeholder, value)
+                .on_input(on_input)
+                .align_x(align)
+                .size(theme::TEXT_SIZE_LG)
+                .padding([theme::SPACING_XS, theme::SPACING_SM])
+                .width(Length::Fill),
+        ),
     };
     let art: Element<'a, Message, AppTheme> = match spec.thumbnail {
         PageThumbnail::Single(thumb) => thumbnail(theme::PAGE_THUMBNAIL_SIZE, thumb),

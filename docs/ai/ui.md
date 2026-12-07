@@ -51,6 +51,17 @@ and recently-played. Virtual ids hit those stores, `MANUAL_SEARCH_PANE_ID` the
 popup's results. `selection_mut_in` returns `Option` because a virtual list can
 vanish under a stale row message.
 
+## Text selection and PRIMARY
+
+Selecting text in an input or editor mirrors it to the Wayland PRIMARY
+selection (the middle-click buffer). Inputs are wrapped by a thin widget that
+reads iced's cursor selection after each mouse/keyboard event; editors publish
+their own selected text from their action handlers, and clicking a lyric row
+publishes that line. Secure inputs are excluded, and the track clipboard and
+Copy Lyrics are separate: they never touch PRIMARY. The last published text is
+kept in memory so a drag over the same range doesn't re-own the selection on
+every event.
+
 Navigation: `nav_history` + `nav_history_pos` per pane; Back if `pos > 0`,
 Forward if `pos + 1 < len`. `\` splits side-by-side, `Shift+\` stacks, `Ctrl+W`
 (or the header `X`) closes, `Ctrl`+Arrows move focus between adjacent panes with

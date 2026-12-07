@@ -10,6 +10,12 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-07
+
+### Added
+
+- Text selected in inputs, text editors and lyric rows is published to the system primary selection, so other apps can read it. Selection lyric lines is also recognized as text selection.
+
 ## [1.7.3] - 2026-12-06
 
 ### Added
@@ -300,7 +306,8 @@ Plain lyrics are now displayed correctly when synced lyrics are not available.
 - Clearing non-main list selection on navigation.
 - Selection ordering; Ctrl+C / Ctrl+V now respect the hovered list.
 
-[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.7.4...HEAD
+[1.7.4]: https://github.com/GooseOb/music_plr/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/GooseOb/music_plr/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/GooseOb/music_plr/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/GooseOb/music_plr/compare/v1.7.0...v1.7.1

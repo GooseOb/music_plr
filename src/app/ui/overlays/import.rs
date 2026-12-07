@@ -12,6 +12,7 @@ use crate::{
     app::{
         import::ImportPlaylistDialog,
         ui::{
+            primary_selection::selectable_input,
             shared_components::{dialog_button, scope_tab_row, text_button, text_input_row},
             styles::{button_style_primary, fg_secondary, icon_style_fg_muted},
         },
@@ -109,11 +110,13 @@ pub(super) fn view_import_playlist<'a>(
         }
         ImportMethod::FileList => {
             let pattern_rows = dialog.patterns.iter().enumerate().map(|(i, pat)| {
-                let input = text_input(tr.import_pattern_lbl, pat)
-                    .on_input(move |v| Message::ImportPatternChanged(i, v))
-                    .align_x(tr.direction.align())
-                    .padding(theme::SPACING_SM)
-                    .into();
+                let input = selectable_input(
+                    pat,
+                    text_input(tr.import_pattern_lbl, pat)
+                        .on_input(move |v| Message::ImportPatternChanged(i, v))
+                        .align_x(tr.direction.align())
+                        .padding(theme::SPACING_SM),
+                );
                 let remove = Button::new(
                     icons::icon(icons::DELETE_ICON, theme::ICON_SIZE_SM)
                         .style(icon_style_fg_muted()),

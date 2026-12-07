@@ -14,7 +14,10 @@ use crate::{
     app::{
         palette::{Palette, PaletteGroup, PaletteMode, PaletteRow, PaletteSurface},
         set_field::{RowAccent, SetFieldKind},
-        ui::styles::{fg_accent, fg_danger, fg_secondary, scroll_padding},
+        ui::{
+            primary_selection::selectable_input,
+            styles::{fg_accent, fg_danger, fg_secondary, scroll_padding},
+        },
     },
     theme::AppTheme,
 };
@@ -78,18 +81,21 @@ pub(super) fn view_palette<'a>(
     } else {
         strings.find_in_list
     };
-    let input = text_input(placeholder, &palette.query)
-        .on_input(Message::PaletteInput)
-        .align_x(dir.align())
-        .padding(theme::SPACING_SM)
-        .id(palette_input_id())
-        .width(Length::Fill);
+    let input = selectable_input(
+        &palette.query,
+        text_input(placeholder, &palette.query)
+            .on_input(Message::PaletteInput)
+            .align_x(dir.align())
+            .padding(theme::SPACING_SM)
+            .id(palette_input_id())
+            .width(Length::Fill),
+    );
 
     let title = palette_title(player, palette);
     let hint = palette_hint(player, palette);
 
     // Fixed slots keep the input at the same tree position when `=` is typed.
-    let children = [title, input.into(), hint, list];
+    let children = [title, input, hint, list];
 
     view_dialog(
         Column::with_children(children)

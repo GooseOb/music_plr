@@ -74,10 +74,16 @@ impl MusicPlayer {
         }
     }
 
-    pub fn handle_translate_prompt_action(&mut self, action: iced::widget::text_editor::Action) {
+    pub fn handle_translate_prompt_action(
+        &mut self,
+        action: iced::widget::text_editor::Action,
+    ) -> Task<Message> {
+        let mut selection = None;
         if let Some(dialog) = self.translate_dialog_mut() {
             dialog.prompt.perform(action);
+            selection = dialog.prompt.selection();
         }
+        self.publish_primary_from_editor(selection)
     }
 
     pub(super) fn save_translate_prefs(&mut self) {

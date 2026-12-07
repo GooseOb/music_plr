@@ -14,6 +14,7 @@ pub fn lyrics_scroll_id(pane: PaneId) -> Id {
 }
 
 use super::{
+    primary_selection::selectable_input,
     shared_components::{empty_state, loading_state, scope_tab_row_h_scroll},
     styles::{
         bg_secondary, button_style_danger, button_style_panel_item, button_style_primary,
@@ -198,12 +199,13 @@ fn view_custom_editor<'a>(
     );
 
     dir.column([
-        Container::new(
+        Container::new(selectable_input(
+            &lyrics_state.edit_name,
             iced::widget::text_input(player.strings.lyrics_name, &lyrics_state.edit_name)
                 .on_input(move |s| Message::CustomLyricsNameChanged(pane, s))
                 .align_x(dir.align())
                 .padding([theme::SPACING_SM, theme::SPACING_MD]),
-        )
+        ))
         .padding([0.0, theme::SPACING_XS])
         .into(),
         text(player.strings.lyrics_editor_hint)

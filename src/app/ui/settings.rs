@@ -5,6 +5,7 @@ use iced::{
 };
 
 use super::{
+    primary_selection::selectable_input,
     shared_components::{
         dep_status_text, scope_tab_row, section_label, text_button, text_input_row,
     },
@@ -157,14 +158,16 @@ fn translation_section(
         .into();
     let models_panel = match &player.translation_models {
         Some(LoadState::Ready(models)) if !models.is_empty() => {
-            let filter = text_input(
-                player.strings.find_in_list,
+            let filter = selectable_input(
                 &player.translation_models_filter,
-            )
-            .align_x(player.strings.direction.align())
-            .on_input(Message::TranslationModelsFilterChanged)
-            .padding(theme::SPACING_SM)
-            .into();
+                text_input(
+                    player.strings.find_in_list,
+                    &player.translation_models_filter,
+                )
+                .align_x(player.strings.direction.align())
+                .on_input(Message::TranslationModelsFilterChanged)
+                .padding(theme::SPACING_SM),
+            );
             let needle = crate::util::FuzzyQuery::new(&player.translation_models_filter);
             let mut visible = models.iter().filter(|name| needle.matches(name)).peekable();
             let list = if visible.peek().is_none() {

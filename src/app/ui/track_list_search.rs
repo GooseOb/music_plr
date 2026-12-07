@@ -5,6 +5,7 @@ use iced::{
 };
 
 use super::{
+    primary_selection::selectable_input,
     shared_components::icon_button,
     styles::{fg_secondary, icon_style_fg},
     theme, Message, MusicPlayer,
@@ -28,11 +29,14 @@ pub(super) fn track_list_search(
     );
 
     let dir = player.strings.direction;
-    let input = text_input(player.strings.find_in_list, &fs.query)
-        .id(TRACK_LIST_SEARCH_ID)
-        .on_input(Message::TrackListSearchInput)
-        .align_x(dir.align())
-        .padding([theme::SPACING_XS, theme::SPACING_SM]);
+    let input = selectable_input(
+        &fs.query,
+        text_input(player.strings.find_in_list, &fs.query)
+            .id(TRACK_LIST_SEARCH_ID)
+            .on_input(Message::TrackListSearchInput)
+            .align_x(dir.align())
+            .padding([theme::SPACING_XS, theme::SPACING_SM]),
+    );
 
     let prev = icon_button(icons::CHEVRON_UP_ICON, theme::ICON_SIZE_MD, icon_style_fg())
         .on_press(Message::TrackListSearchPrev);
@@ -50,7 +54,7 @@ pub(super) fn track_list_search(
         .row(
             [
                 close.into(),
-                input.into(),
+                input,
                 text(count).style(fg_secondary()).into(),
                 prev.into(),
                 next.into(),

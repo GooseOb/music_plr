@@ -29,6 +29,7 @@ pub mod operation;
 mod palette;
 mod playback;
 mod playlists;
+mod primary_selection;
 mod search;
 mod selection;
 mod server_playlists;

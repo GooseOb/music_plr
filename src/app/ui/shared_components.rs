@@ -7,9 +7,12 @@ use iced::{
     Color, Element, Length,
 };
 
-use super::styles::{
-    bg_secondary, button_style_album, button_style_primary, button_style_scope, fg_accent,
-    fg_secondary, icon_style_fg_muted, icon_style_primary,
+use super::{
+    primary_selection::selectable_input,
+    styles::{
+        bg_secondary, button_style_album, button_style_primary, button_style_scope, fg_accent,
+        fg_secondary, icon_style_fg_muted, icon_style_primary,
+    },
 };
 use crate::{
     app::{
@@ -387,7 +390,11 @@ pub fn disabled_text_input_row<'a>(
     label: &'a str,
     value: &str,
 ) -> Element<'a, Message, AppTheme> {
-    labeled(dir, label, raw_input(dir, value, "").into())
+    labeled(
+        dir,
+        label,
+        selectable_input(value, raw_input(dir, value, "")),
+    )
 }
 
 pub fn text_input_row<'a>(
@@ -400,7 +407,7 @@ pub fn text_input_row<'a>(
     labeled(
         dir,
         label,
-        raw_input(dir, value, placeholder).on_input(on_input).into(),
+        selectable_input(value, raw_input(dir, value, placeholder).on_input(on_input)),
     )
 }
 

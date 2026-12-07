@@ -222,11 +222,14 @@ impl MusicPlayer {
 
     pub fn select_lyric_line(&mut self, pane: PaneId, idx: usize) -> Task<Message> {
         self.flush_note_draft(pane);
-        if let Some(state) = &mut self.pane_mut(pane).lyrics {
+        let text = if let Some(state) = &mut self.pane_mut(pane).lyrics {
             state.picked_line = Some(idx);
-        }
+            state.plain_lines.get(idx).cloned().unwrap_or_default()
+        } else {
+            String::new()
+        };
         self.refresh_note_editor(pane);
-        Task::none()
+        self.publish_primary_selection(text)
     }
 
     pub fn set_lyrics_view_mode(&mut self, pane: PaneId, mode: LyricsViewMode) -> Task<Message> {

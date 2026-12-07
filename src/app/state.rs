@@ -182,6 +182,9 @@ pub struct MusicPlayer {
     pub pending_normalization_id: Option<String>,
 
     pub clipboard: Vec<Track>,
+    /// Last text published to the Wayland PRIMARY selection, so repeated
+    /// selection events don't re-own it on every mouse move.
+    pub last_primary_selection: Option<String>,
     pub last_click: Option<(TrackPos, std::time::Instant)>,
     pub selection_anchor: Option<TrackPos>,
     pub pending_vim_g: Option<Instant>,
@@ -375,6 +378,7 @@ impl MusicPlayer {
             rendered_shape: Vec::new(),
             window_size: iced::Size::default(),
             clipboard: Vec::new(),
+            last_primary_selection: None,
             last_click: None,
             selection_anchor: None,
             pending_vim_g: None,

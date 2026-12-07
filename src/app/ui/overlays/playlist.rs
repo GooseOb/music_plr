@@ -12,6 +12,7 @@ use iced::{
 use super::{theme, view_dialog, Message};
 use crate::{
     app::ui::{
+        primary_selection::selectable_input,
         shared_components::dialog_button,
         styles::{button_style_danger, button_style_primary, fg_secondary},
     },
@@ -52,12 +53,15 @@ pub(super) fn view_server_playlist_name<'a>(
 ) -> Element<'a, Message, AppTheme> {
     let dir = tr.direction;
 
-    let input = text_input(tr.new_playlist_name, &dialog.name)
-        .on_input(Message::ServerPlaylistNameChanged)
-        .on_submit(Message::SubmitServerPlaylistName)
-        .align_x(dir.align())
-        .padding(theme::SPACING_SM)
-        .width(Length::Fill);
+    let input = selectable_input(
+        &dialog.name,
+        text_input(tr.new_playlist_name, &dialog.name)
+            .on_input(Message::ServerPlaylistNameChanged)
+            .on_submit(Message::SubmitServerPlaylistName)
+            .align_x(dir.align())
+            .padding(theme::SPACING_SM)
+            .width(Length::Fill),
+    );
 
     let cancel_btn = dialog_button(tr.cancel).on_press(Message::CloseDialog);
     let save_btn = dialog_button(tr.save)
@@ -72,7 +76,7 @@ pub(super) fn view_server_playlist_name<'a>(
             text(tr.provider(dialog.provider))
                 .style(fg_secondary())
                 .into(),
-            input.into(),
+            input,
             dir.row([cancel_btn.into(), save_btn.into()].into_iter())
                 .spacing(theme::SPACING_XL)
                 .align_y(alignment::Vertical::Center)
