@@ -141,6 +141,7 @@ pub const STRINGS: Strings = Strings {
     manual_search_on: |p| format!("{p} पर मैन्युअल खोज"),
     lbl_title: "शीर्षक",
     lbl_artist: "कलाकार",
+    lbl_genres: "शैलियाँ",
     ph_track_title: "ट्रैक का शीर्षक",
     ph_track_artist: "ट्रैक का कलाकार",
     delete: "हटाएँ",

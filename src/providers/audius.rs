@@ -188,7 +188,8 @@ fn track_from_json(track: &Value) -> Option<Track> {
         return None;
     }
     let user = track.get("user").unwrap_or(&Value::Null);
-    Some(Track::from_provider_artists_with_count(
+    let genre = text(track, "genre");
+    let mut track = Track::from_provider_artists_with_count(
         ProviderId::Audius,
         id.clone(),
         stream_endpoint(&id),
@@ -199,7 +200,9 @@ fn track_from_json(track: &Value) -> Option<Track> {
         album_from_backlink(track),
         vec![text(user, "id")],
         count(track, "play_count"),
-    ))
+    );
+    track.set_provider_genres(ProviderId::Audius, [genre]);
+    Some(track)
 }
 
 fn artist_card(user: &Value) -> CardData {

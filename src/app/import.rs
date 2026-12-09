@@ -331,11 +331,13 @@ pub(crate) fn build_reference_track(title: String, artist: String, album: String
             thumbnail: String::new(),
             album: album_pt,
             play_count: 0,
+            genres: Vec::new(),
         },
     );
     Track {
         title,
         artists: (!artist.is_empty()).then_some(artist).into_iter().collect(),
+        genres: Vec::new(),
         source: ProviderId::Local,
         providers,
     }
@@ -371,11 +373,13 @@ pub(crate) fn build_file_track(path: &Path, name: String, artist: String, album:
             thumbnail: String::new(),
             album: album_pt,
             play_count: 0,
+            genres: Vec::new(),
         },
     );
     Track {
         title,
         artists: (!artist.is_empty()).then_some(artist).into_iter().collect(),
+        genres: Vec::new(),
         source: ProviderId::Local,
         providers,
     }

@@ -100,11 +100,13 @@ mod tests {
                 thumbnail: String::new(),
                 album: None,
                 play_count: 0,
+                genres: Vec::new(),
             },
         )]);
         Track {
             title: id.to_string(),
             artists: Vec::new(),
+            genres: Vec::new(),
             source: provider,
             providers,
         }

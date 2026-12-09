@@ -1,6 +1,6 @@
 #[cfg(test)]
 use std::collections::HashMap;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
@@ -15,6 +15,65 @@ pub struct TrackAlbum {
     pub id: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum GenreSource {
+    Manual,
+    Provider(ProviderId),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GenreInfo {
+    pub name: String,
+    pub sources: Vec<GenreSource>,
+}
+
+/// Separators and case are folded away so `hip-hop`, `Hip Hop` and `hiphop`
+/// become one genre. The compact key drops separators entirely, which also
+/// merges no-space compound forms without needing a synonym table.
+fn normalize_genre(name: &str) -> Option<String> {
+    let folded: String = name
+        .trim()
+        .to_lowercase()
+        .chars()
+        .map(|c| match c {
+            '-' | '\u{2010}'..='\u{2015}' | '/' | '_' => ' ',
+            _ => c,
+        })
+        .collect();
+    let words: Vec<&str> = folded.split_whitespace().collect();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
+fn genre_key(name: &str) -> String {
+    name.chars()
+        .filter(|c| !matches!(c, ' ' | '&' | '.' | '\''))
+        .collect()
+}
+
+fn collect_genres(names: impl IntoIterator<Item = impl AsRef<str>>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for name in names {
+        let Some(name) = normalize_genre(name.as_ref()) else {
+            continue;
+        };
+        let key = genre_key(&name);
+        if !out.iter().any(|existing| genre_key(existing) == key) {
+            out.push(name);
+        }
+    }
+    out
+}
+
+fn insert_genre(by_key: &mut BTreeMap<String, GenreInfo>, name: &str, source: GenreSource) {
+    let entry = by_key.entry(genre_key(name)).or_insert_with(|| GenreInfo {
+        name: name.to_string(),
+        sources: Vec::new(),
+    });
+    if !entry.sources.contains(&source) {
+        entry.sources.push(source);
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Track {
     pub title: String,
@@ -26,6 +85,10 @@ pub struct Track {
         deserialize_with = "crate::util::deserialize_string_list"
     )]
     pub artists: Vec<String>,
+    /// Genres assigned by the user. Provider genres live on
+    /// [`ProviderTrack::genres`]; [`Track::all_genres`] merges both.
+    #[serde(default)]
+    pub genres: Vec<String>,
     pub source: ProviderId,
     pub providers: ProviderMap,
 }
@@ -73,6 +136,43 @@ impl Track {
     /// The album metadata, taken from the source provider's data.
     pub fn album(&self) -> Option<&TrackAlbum> {
         self.source_or_any(|p| p.album.as_ref())
+    }
+
+    /// Replace the user-assigned genres, normalizing and de-duplicating them.
+    pub fn set_genres(&mut self, names: impl IntoIterator<Item = impl AsRef<str>>) {
+        self.genres = collect_genres(names);
+    }
+
+    /// Replace one provider's genres on this track.
+    pub fn set_provider_genres(
+        &mut self,
+        provider: ProviderId,
+        names: impl IntoIterator<Item = impl AsRef<str>>,
+    ) {
+        if let Some(pt) = self.providers.get_mut(&provider) {
+            pt.genres = collect_genres(names);
+        }
+    }
+
+    /// All genres with the sources that asserted them, manual first.
+    pub fn all_genres(&self) -> Vec<GenreInfo> {
+        let mut by_key = BTreeMap::new();
+        for name in &self.genres {
+            insert_genre(&mut by_key, name, GenreSource::Manual);
+        }
+        let mut providers: Vec<_> = self.providers.iter().collect();
+        providers.sort_by_key(|(id, _)| **id);
+        for (id, pt) in providers {
+            for name in &pt.genres {
+                insert_genre(&mut by_key, name, GenreSource::Provider(*id));
+            }
+        }
+        let mut genres: Vec<_> = by_key.into_values().collect();
+        for genre in &mut genres {
+            genre.sources.sort();
+        }
+        genres.sort_by(|a, b| a.name.cmp(&b.name));
+        genres
     }
 }
 
@@ -298,11 +398,13 @@ impl Track {
                 thumbnail: thumbnail.into(),
                 album,
                 play_count: 0,
+                genres: Vec::new(),
             },
         );
         Self {
             title: title.into(),
             artists: names,
+            genres: Vec::new(),
             source: provider,
             providers,
         }
@@ -471,6 +573,7 @@ mod tests {
         let mut t = Track {
             title: format!("Track {id}"),
             artists: vec!["Artist".into()],
+            genres: Vec::new(),
             source: ProviderId::YouTube,
             providers: HashMap::new(),
         };
@@ -484,6 +587,7 @@ mod tests {
                 thumbnail: String::new(),
                 album: None,
                 play_count: 0,
+                genres: Vec::new(),
             },
         );
         t
@@ -755,6 +859,7 @@ mod tests {
         let mut bc = Track {
             title: "T".into(),
             artists: vec!["A".into()],
+            genres: Vec::new(),
             source: ProviderId::Bandcamp,
             providers: HashMap::new(),
         };
@@ -778,5 +883,41 @@ mod tests {
         let serialized = serde_json::to_string(&q).unwrap();
         let restored: PlayQueue = serde_json::from_str(&serialized).unwrap();
         assert_eq!(restored.queue_tab, QueueTab::RecentlyPlayed);
+    }
+
+    #[test]
+    fn genres_normalize_and_merge_sources() {
+        let mut track = make_track("genres", "");
+        track.set_genres(["Hip-Hop", "hip hop", " Indie Rock "]);
+        assert_eq!(track.genres, ["hip hop", "indie rock"]);
+
+        track.set_provider_genres(ProviderId::YouTube, ["HIP HOP", "Ambient", "hip-hop"]);
+        track.set_provider(ProviderId::MusicBrainz, ProviderTrack::default());
+        track.set_provider_genres(ProviderId::MusicBrainz, ["HipHop", "Trip-Hop"]);
+
+        let genres = track.all_genres();
+        assert_eq!(
+            genres.iter().map(|g| g.name.as_str()).collect::<Vec<_>>(),
+            ["ambient", "hip hop", "indie rock", "trip hop"]
+        );
+        let hip_hop = genres.iter().find(|g| g.name == "hip hop").unwrap();
+        assert_eq!(
+            hip_hop.sources,
+            [
+                GenreSource::Manual,
+                GenreSource::Provider(ProviderId::YouTube),
+                GenreSource::Provider(ProviderId::MusicBrainz),
+            ]
+        );
+    }
+
+    #[test]
+    fn genres_default_when_missing_from_saved_json() {
+        let track: Track = serde_json::from_str(
+            r#"{"title":"T","artists":["A"],"source":"youtube","providers":{}}"#,
+        )
+        .unwrap();
+        assert!(track.genres.is_empty());
+        assert!(track.all_genres().is_empty());
     }
 }

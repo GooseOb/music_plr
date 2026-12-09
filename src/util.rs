@@ -757,11 +757,13 @@ mod tests {
                         thumbnail: String::new(),
                         album: None,
                         play_count: 0,
+                        genres: Vec::new(),
                     },
                 );
                 Track {
                     title: format!("Track {i}"),
                     artists: vec!["Artist".into()],
+                    genres: Vec::new(),
                     source: crate::providers::ProviderId::YouTube,
                     providers,
                 }

@@ -809,6 +809,7 @@ impl crate::app::MusicPlayer {
                     match field {
                         EditTrackField::Title => edit.title = value,
                         EditTrackField::Artist => edit.artist = value,
+                        EditTrackField::Genres => edit.genres = value,
                     }
                 }
                 Task::none()

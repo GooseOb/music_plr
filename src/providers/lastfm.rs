@@ -151,59 +151,70 @@ fn art_cache() -> &'static std::sync::Mutex<std::collections::HashMap<String, Op
     CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
 }
 
+type TrackInfo = (Option<String>, Vec<String>);
+type TrackInfoCache = std::sync::Mutex<std::collections::HashMap<String, TrackInfo>>;
+
+fn track_info_cache() -> &'static TrackInfoCache {
+    static CACHE: std::sync::OnceLock<TrackInfoCache> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| TrackInfoCache::new(std::collections::HashMap::new()))
+}
+
 /// Real artwork for a track lives on its album, which `track.search` does
-/// not return (it serves the generic star placeholder for everything). One
-/// `track.getInfo` call per track recovers the album image, cached per
+/// not return; the same call carries the track's top tags. Cached per
 /// `(artist, title)` so repeated searches don't re-hit the API.
-fn album_art(artist: &str, title: &str) -> Option<String> {
+fn track_info(artist: &str, title: &str) -> TrackInfo {
     let key = format!("t{artist}\u{1f}{title}");
-    if let Ok(cache) = art_cache().lock() {
+    if let Ok(cache) = track_info_cache().lock() {
         if let Some(cached) = cache.get(&key) {
             return cached.clone();
         }
     }
-    let info = get(
+    let result = get(
         "track.getInfo",
         &[("artist", artist), ("track", title), ("autocorrect", "1")],
     )
-    .ok()?;
-    let album = info.get("track")?.get("album")?;
-    let url = image_url(album);
-    let result = (!url.is_empty()).then_some(url);
-    if let Ok(mut cache) = art_cache().lock() {
+    .ok()
+    .and_then(|info| {
+        let track = info.get("track")?;
+        let art = track
+            .get("album")
+            .map(image_url)
+            .filter(|url| !url.is_empty());
+        let genres = collect(&["toptags", "tag"], track)
+            .iter()
+            .map(|tag| str_field(tag, "name"))
+            .filter(|name| !name.is_empty())
+            .collect();
+        Some((art, genres))
+    })
+    .unwrap_or_default();
+    if let Ok(mut cache) = track_info_cache().lock() {
         cache.insert(key, result.clone());
     }
     result
 }
 
-/// Fills in real artwork for Last.fm tracks: each track's album cover, then,
-/// for anything still blank, the top album of the track's artist. Both passes
-/// run their requests together, and one artist lookup serves every track
-/// credited to it.
-fn enrich_with_album_art(tracks: &mut [Track]) {
+/// Fills in real artwork and top tags for Last.fm tracks, then for anything
+/// still without a cover, the top album of the track's artist. Each pass runs
+/// its requests together, and one artist lookup serves every track credited
+/// to it.
+fn enrich_tracks(tracks: &mut [Track]) {
     let credited: Vec<String> = tracks.iter().map(credited_artist).collect();
-    let arts: Vec<Option<String>> = std::thread::scope(|s| {
+    let infos: Vec<TrackInfo> = std::thread::scope(|s| {
         tracks
             .iter()
             .zip(&credited)
-            .map(|(track, artist)| {
-                s.spawn(move || {
-                    if missing_lastfm_thumbnail(track) {
-                        album_art(artist, &track.title)
-                    } else {
-                        None
-                    }
-                })
-            })
+            .map(|(track, artist)| s.spawn(move || track_info(artist, &track.title)))
             .collect::<Vec<_>>()
             .into_iter()
-            .map(|h| h.join().ok().flatten())
+            .map(|h| h.join().unwrap_or_default())
             .collect()
     });
-    for (track, art) in tracks.iter_mut().zip(arts) {
-        if let Some(art) = art {
+    for (track, (art, genres)) in tracks.iter_mut().zip(infos) {
+        if let Some(art) = art.filter(|_| missing_lastfm_thumbnail(track)) {
             set_lastfm_thumbnail(track, art);
         }
+        track.set_provider_genres(ProviderId::LastFm, genres);
     }
 
     let mut artists: std::collections::HashSet<&str> = std::collections::HashSet::new();
@@ -386,7 +397,7 @@ pub fn search(query: &str, scope: SearchScope, offset: usize) -> Result<(Vec<Tra
                 .iter()
                 .map(track_from_search)
                 .collect();
-            enrich_with_album_art(&mut tracks);
+            enrich_tracks(&mut tracks);
             Ok((tracks, SearchTab::Songs))
         }
     }
@@ -731,7 +742,7 @@ pub fn resolve_id(track: &Track) -> Result<Option<Track>> {
     })
     .unwrap_or_default();
     Ok(found.map(|mut track| {
-        enrich_with_album_art(std::slice::from_mut(&mut track));
+        enrich_tracks(std::slice::from_mut(&mut track));
         track
     }))
 }

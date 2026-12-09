@@ -139,6 +139,7 @@ pub const STRINGS: Strings = Strings {
     manual_search_on: |p| format!("Busca manual em {p}"),
     lbl_title: "Título",
     lbl_artist: "Artista",
+    lbl_genres: "Gêneros",
     ph_track_title: "Título da faixa",
     ph_track_artist: "Artista da faixa",
     delete: "Excluir",

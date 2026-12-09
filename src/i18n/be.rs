@@ -144,6 +144,7 @@ pub const STRINGS: Strings = Strings {
     manual_search_on: |p| format!("Ручны пошук на {p}"),
     lbl_title: "Назва",
     lbl_artist: "Выканаўца",
+    lbl_genres: "Жанры",
     ph_track_title: "Назва трэка",
     ph_track_artist: "Выканаўца трэка",
     delete: "Выдаліць",

@@ -42,7 +42,7 @@ const CONTENT_PAGE: usize = 500;
 /// `StartIndex` (and replays page one forever) cannot spin here.
 const MAX_CONTENT_ITEMS: usize = 20_000;
 const RADIO_SIZE: usize = 50;
-const FIELDS: &str = "Album,AlbumId,AlbumArtist,AlbumArtists,Artists,ArtistItems,RunTimeTicks,PrimaryImageAspectRatio,ProductionYear,ChildCount,Overview,UserData,AlbumCount,SongCount,RecursiveItemCount";
+const FIELDS: &str = "Album,AlbumId,AlbumArtist,AlbumArtists,Artists,ArtistItems,Genres,RunTimeTicks,PrimaryImageAspectRatio,ProductionYear,ChildCount,Overview,UserData,AlbumCount,SongCount,RecursiveItemCount";
 
 #[derive(Clone)]
 struct Session {
@@ -86,6 +86,7 @@ struct ItemDto {
     album_id: Option<String>,
     artists: Option<Vec<String>>,
     artist_items: Option<Vec<NameId>>,
+    genres: Option<Vec<String>>,
     album_artist: Option<String>,
     album_artists: Option<Vec<NameId>>,
     image_tags: Option<HashMap<String, String>>,
@@ -478,7 +479,7 @@ fn track_from_item(
         .as_ref()
         .and_then(|data| data.play_count)
         .unwrap_or(0);
-    Track::from_provider_artists_with_count(
+    let mut track = Track::from_provider_artists_with_count(
         provider,
         item.id.clone(),
         stream_url(config, session, &item.id),
@@ -489,7 +490,9 @@ fn track_from_item(
         album,
         artist_ids,
         play_count,
-    )
+    );
+    track.set_provider_genres(provider, item.genres.iter().flatten().cloned());
+    track
 }
 
 fn artist_card(

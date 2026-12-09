@@ -128,6 +128,11 @@ fn provider_row<'a>(
                 .spacing(theme::SPACING_SM)
                 .into(),
                 disabled_text_input_row(player.strings.direction, player.strings.lbl_album, album),
+                disabled_text_input_row(
+                    player.strings.direction,
+                    player.strings.lbl_genres,
+                    &pt.genres.join(", "),
+                ),
             ])
             .spacing(theme::SPACING_XS)
             .into()
@@ -213,6 +218,13 @@ pub(super) fn view_edit_track<'a>(
                     &edit.artist,
                     player.strings.ph_track_artist,
                     |v| Message::EditTrackField(EditTrackField::Artist, v),
+                ),
+                text_input_row(
+                    player.strings.direction,
+                    player.strings.lbl_genres,
+                    &edit.genres,
+                    "",
+                    |v| Message::EditTrackField(EditTrackField::Genres, v),
                 ),
             ])
             .spacing(theme::SPACING_SM)

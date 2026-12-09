@@ -971,6 +971,7 @@ mod tests {
             tracks: vec![Track {
                 title: "Song".into(),
                 artists: vec!["Artist".into()],
+                genres: Vec::new(),
                 source: ProviderId::YouTube,
                 providers: std::collections::HashMap::new(),
             }],

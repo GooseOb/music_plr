@@ -42,6 +42,7 @@ impl MusicPlayer {
         self.dialog = Some(Dialog::Edit(EditTrackState {
             title: track.title.clone(),
             artist: track.artist_text(),
+            genres: track.genres.join(", "),
             source: track.source,
             original: track,
             pos,
@@ -300,6 +301,7 @@ impl MusicPlayer {
         };
         track.title = edit.title;
         track.artists = artists;
+        track.set_genres(edit.genres.split([',', ';']));
         track.source = edit.source;
         if artists_changed {
             if let Some(pt) = track.providers.get_mut(&track.source) {
@@ -737,5 +739,16 @@ mod tests {
             track.provider_artist_ids(ProviderId::YouTube),
             ["yt-b", "yt-a", ""]
         );
+    }
+
+    #[test]
+    fn applying_the_edit_normalizes_manual_genres() {
+        let mut p = editing_player();
+        p.edit_dialog_mut().unwrap().genres = " Hip-Hop; hip hop, Ambient ".into();
+
+        p.apply_edit_track();
+
+        let track = &p.session.queue.tracks[0];
+        assert_eq!(track.genres, ["hip hop", "ambient"]);
     }
 }

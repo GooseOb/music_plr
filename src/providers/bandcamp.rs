@@ -57,7 +57,7 @@ fn track_from_album_track(album: &bandcamp::Album, t: &bandcamp::AlbumTrack) -> 
             id: t.album_id.map(|id| id.to_string()).unwrap_or_default(),
         })
     };
-    Some(Track::from_provider(
+    let mut track = Track::from_provider(
         ProviderId::Bandcamp,
         t.id.to_string(),
         url,
@@ -76,7 +76,16 @@ fn track_from_album_track(album: &bandcamp::Album, t: &bandcamp::AlbumTrack) -> 
             .unwrap_or_default(),
         album_meta,
         Some(t.band_id.to_string()),
-    ))
+    );
+    track.set_provider_genres(
+        ProviderId::Bandcamp,
+        album
+            .tags
+            .iter()
+            .filter(|tag| !tag.is_location)
+            .map(|tag| tag.name.clone()),
+    );
+    Some(track)
 }
 
 fn album_tracks(album: &bandcamp::Album) -> Vec<Track> {

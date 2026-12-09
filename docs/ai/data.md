@@ -40,6 +40,13 @@ into `Message::OpenArtist`. Old `artist`/`artist_id` JSON still loads through
 `serde(alias = …)` + `util::deserialize_string_list`, which wraps a single value
 into a list.
 
+Genres follow the same split: `Track.genres` holds user-assigned names from the
+Edit Track popup, `ProviderTrack.genres` holds each provider's own assertions,
+and `all_genres()` merges them into `GenreInfo` values carrying `GenreSource`
+provenance. Both lists are normalized (case, separators, no-space compounds)
+and de-duplicated by the `Track` setters — write through `set_genres` and
+`set_provider_genres`, never into the fields directly.
+
 ## Playlists
 
 Local playlists live in `PlaylistStore` (`data/playlists.rs`) and are read by the

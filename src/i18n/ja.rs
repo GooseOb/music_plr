@@ -153,6 +153,7 @@ pub const STRINGS: Strings = Strings {
     manual_search_on: |p| format!("{p} で手動検索"),
     lbl_title: "タイトル",
     lbl_artist: "アーティスト",
+    lbl_genres: "ジャンル",
     ph_track_title: "曲のタイトル",
     ph_track_artist: "曲のアーティスト",
     delete: "削除",

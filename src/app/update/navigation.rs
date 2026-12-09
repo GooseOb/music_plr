@@ -494,11 +494,13 @@ mod tests {
                 thumbnail: String::new(),
                 album: None,
                 play_count: 0,
+                genres: Vec::new(),
             },
         );
         let track = crate::types::Track {
             title: "Song".into(),
             artists: vec!["Artist".into()],
+            genres: Vec::new(),
             source: crate::providers::ProviderId::YouTube,
             providers,
         };

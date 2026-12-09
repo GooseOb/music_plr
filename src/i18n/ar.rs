@@ -139,6 +139,7 @@ pub const STRINGS: Strings = Strings {
     manual_search_on: |p| format!("بحث يدوي على {p}"),
     lbl_title: "العنوان",
     lbl_artist: "الفنان",
+    lbl_genres: "الأنواع الموسيقية",
     ph_track_title: "عنوان الأغنية",
     ph_track_artist: "فنان الأغنية",
     delete: "حذف",

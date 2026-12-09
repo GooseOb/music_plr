@@ -107,7 +107,7 @@ fn track_from_child(
         id: child.album_id.clone().unwrap_or_default(),
     });
     let (artists, artist_ids) = child_artists(child);
-    Track::from_provider_artists(
+    let mut track = Track::from_provider_artists(
         provider,
         child.id.clone(),
         stream_url(client, &child.id),
@@ -117,7 +117,14 @@ fn track_from_child(
         cover_url(client, child.cover_art.as_deref()),
         album,
         artist_ids,
-    )
+    );
+    let genres = child
+        .genre
+        .iter()
+        .cloned()
+        .chain(child.genres.iter().flatten().map(|g| g.name.clone()));
+    track.set_provider_genres(provider, genres);
+    track
 }
 
 fn artist_card(

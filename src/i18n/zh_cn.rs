@@ -153,6 +153,7 @@ pub const STRINGS: Strings = Strings {
     manual_search_on: |p| format!("在 {p} 手动搜索"),
     lbl_title: "标题",
     lbl_artist: "艺术家",
+    lbl_genres: "流派",
     ph_track_title: "曲目标题",
     ph_track_artist: "曲目艺术家",
     delete: "删除",

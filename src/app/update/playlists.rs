@@ -266,11 +266,13 @@ impl MusicPlayer {
                         thumbnail: String::new(),
                         album: None,
                         play_count: 0,
+                        genres: Vec::new(),
                     },
                 );
                 new_tracks.push(Track {
                     title: filename.to_string(),
                     artists: vec!["Unknown Artist".to_string()],
+                    genres: Vec::new(),
                     source: crate::providers::ProviderId::Local,
                     providers,
                 });

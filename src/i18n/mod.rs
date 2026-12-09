@@ -250,6 +250,7 @@ pub struct Strings {
     pub manual_search_on: fn(&str) -> String,
     pub lbl_title: &'static str,
     pub lbl_artist: &'static str,
+    pub lbl_genres: &'static str,
     pub ph_track_title: &'static str,
     pub ph_track_artist: &'static str,
     pub delete: &'static str,

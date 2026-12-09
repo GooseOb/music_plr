@@ -15,6 +15,7 @@ use crate::{
 pub struct EditTrackState {
     pub title: String,
     pub artist: String,
+    pub genres: String,
     pub source: ProviderId,
     pub original: Track,
     pub pos: TrackPos,
@@ -157,6 +158,7 @@ mod tests {
         let mut edit = EditTrackState {
             title: "Title".into(),
             artist: "Artist".into(),
+            genres: String::new(),
             source: ProviderId::YouTube,
             original: Track::default(),
             pos: TrackPos::new(0, 0),

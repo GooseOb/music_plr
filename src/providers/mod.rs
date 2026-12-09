@@ -1428,6 +1428,8 @@ pub struct ProviderTrack {
     pub album: Option<crate::types::TrackAlbum>,
     #[serde(default)]
     pub play_count: u64,
+    #[serde(default)]
+    pub genres: Vec<String>,
 }
 
 /// Map of provider id -> that provider's identifier/url for a track.

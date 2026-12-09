@@ -144,6 +144,7 @@ pub const STRINGS: Strings = Strings {
     manual_search_on: |p| format!("Wyszukiwanie ręczne w {p}"),
     lbl_title: "Tytuł",
     lbl_artist: "Wykonawca",
+    lbl_genres: "Gatunki",
     ph_track_title: "Tytuł utworu",
     ph_track_artist: "Wykonawca utworu",
     delete: "Usuń",

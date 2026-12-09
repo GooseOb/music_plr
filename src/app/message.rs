@@ -521,6 +521,7 @@ impl Message {
 pub enum EditTrackField {
     Title,
     Artist,
+    Genres,
 }
 
 #[cfg(test)]
