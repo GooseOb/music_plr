@@ -27,6 +27,8 @@ mod shared_components;
 mod sidebar;
 pub(crate) mod spinner;
 mod split;
+mod stats;
+mod stats_chart;
 mod styles;
 mod track_list;
 pub(super) mod track_list_search;

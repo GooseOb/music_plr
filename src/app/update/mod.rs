@@ -35,6 +35,7 @@ mod selection;
 mod server_playlists;
 mod session;
 pub mod settings;
+mod stats;
 pub use settings::SettingsChange;
 mod tick;
 mod translate;

@@ -20,6 +20,7 @@ use crate::{
             styles::{fg_accent, fg_secondary},
         },
         update::SettingsChange,
+        ViewData,
     },
     data::custom_providers::{CustomProviderConnection, CustomProviderKind},
     deps::DepKind,
@@ -702,6 +703,12 @@ pub(super) fn view_settings(player: &MusicPlayer) -> Element<'_, Message, AppThe
         |s| Message::SettingsChanged(SettingsChange::MaxRecentlyPlayed(s)),
     );
 
+    let stats_toggle = checkbox(cfg.collect_stats)
+        .label(tr.stats_collect_lbl)
+        .on_toggle(|b| Message::SettingsChanged(SettingsChange::CollectStats(b)))
+        .spacing(theme::SPACING_MD)
+        .into();
+
     let check_deps_on_startup = checkbox(player.config.check_dep_updates_on_startup)
         .label(tr.check_dep_updates_on_startup_lbl)
         .on_toggle(|b| Message::SettingsChanged(SettingsChange::CheckDepUpdatesOnStartup(b)))
@@ -732,6 +739,23 @@ pub(super) fn view_settings(player: &MusicPlayer) -> Element<'_, Message, AppThe
             ),
             section(tr.direction, tr.language_lbl, [language_picker(player)]),
             section(tr.direction, tr.sec_appearance, [theme_picker(player)]),
+            section(
+                tr.direction,
+                tr.stats,
+                [
+                    stats_toggle,
+                    text(tr.stats_collect_desc)
+                        .size(theme::TEXT_SIZE_SM)
+                        .style(fg_secondary())
+                        .into(),
+                    text_button(tr.stats_open)
+                        .on_press(Message::NavigateTo(
+                            player.session.focused,
+                            ViewData::new_stats(),
+                        ))
+                        .into(),
+                ],
+            ),
             section(
                 tr.direction,
                 tr.sec_dependencies,

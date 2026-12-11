@@ -17,6 +17,7 @@ use crate::{
         interaction::{DragState, TrackListSearch, TrackPos},
         message::{BackendResult, Message},
         pane::{Pane, PaneId},
+        stats::PendingListen,
         translate_dialog::TranslationRequest,
         ui,
         update::operation::CaptureBounds,
@@ -25,9 +26,9 @@ use crate::{
     audio::AudioPlayer,
     data::{
         cache::StreamCache, config::Config, custom_providers::CustomProviderStore,
-        downloads::DownloadRegistry, library::LibraryStore, palette_state::PaletteState,
-        playlists::PlaylistStore, search_history::SearchHistory, session::SessionState,
-        thumbnails::ThumbnailIndex, JsonStore,
+        downloads::DownloadRegistry, library::LibraryStore, listening_history::ListeningHistory,
+        palette_state::PaletteState, playlists::PlaylistStore, search_history::SearchHistory,
+        session::SessionState, thumbnails::ThumbnailIndex, JsonStore,
     },
     i18n::Strings,
     load_state::LoadState,
@@ -244,6 +245,12 @@ pub struct MusicPlayer {
     /// A dependency probe (version resolution and release lookup) is in flight,
     /// guarding against duplicate checks.
     pub dep_probe_in_flight: bool,
+
+    pub listen_history: ListeningHistory,
+    pub pending_listen: Option<PendingListen>,
+    pub listen_tick_at: Option<Instant>,
+    pub stats_dirty: bool,
+    pub last_stats_flush: Instant,
 }
 
 impl Default for MusicPlayer {
@@ -334,6 +341,13 @@ impl MusicPlayer {
             progress_at: Instant::now(),
             duration: 0.0,
             download_registry: DownloadRegistry::load_migrated(),
+            listen_history: ListeningHistory::load(),
+            pending_listen: None,
+            listen_tick_at: None,
+            stats_dirty: false,
+            last_stats_flush: Instant::now()
+                .checked_sub(std::time::Duration::from_mins(1))
+                .unwrap_or_else(Instant::now),
             notification: None,
             artist_error_dedup: None,
             track_loading: false,

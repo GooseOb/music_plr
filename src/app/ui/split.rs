@@ -161,5 +161,6 @@ fn pane_title(player: &MusicPlayer, pane: PaneId) -> &str {
         ViewKind::Downloads => player.strings.downloads,
         ViewKind::Trashbin => player.strings.trashbin,
         ViewKind::Settings => player.strings.settings,
+        ViewKind::Stats(_) => player.strings.stats,
     }
 }

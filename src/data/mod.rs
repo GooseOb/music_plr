@@ -18,6 +18,7 @@ pub mod custom_providers;
 pub mod downloads;
 pub mod home_cache;
 pub mod library;
+pub mod listening_history;
 pub mod lyrics_cache;
 pub mod palette_state;
 pub mod playlists;

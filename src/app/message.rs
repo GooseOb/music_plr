@@ -368,6 +368,7 @@ pub enum Message {
 
     SettingsChanged(crate::app::update::SettingsChange),
     SettingsResetDefaults,
+    StatsAction(PaneId, crate::app::StatsAction),
     CustomProviderAdd,
     CustomProviderEdit(u64),
     CustomProviderField(CustomProviderField, String),
@@ -485,6 +486,7 @@ impl Message {
             | Message::SaveBrowseAsPlaylist(pane)
             | Message::NavigateBack(pane)
             | Message::NavigateForward(pane)
+            | Message::StatsAction(pane, _)
             | Message::SplitHorizontal(pane)
             | Message::SplitVertical(pane)
             | Message::ClosePane(pane)

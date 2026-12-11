@@ -400,6 +400,48 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("Plage : {s}–{e}"),
     palette_set_range_open: |s| format!("Minimum : {s}"),
     palette_set_clamped: |s| format!("Hors plage — utilisera {s}"),
+    stats: "Statistiques",
+    stats_collect_lbl: "Collecter les statistiques d'écoute",
+    stats_collect_desc: "Enregistre ce que vous écoutez et pendant combien de temps, localement sur cet appareil.",
+    stats_open: "Ouvrir les statistiques",
+    stats_clear: "Effacer les données de statistiques",
+    stats_clear_confirm: "Supprimer tout l'historique d'écoute ?",
+    stats_cleared: "Historique d'écoute effacé",
+    stats_empty: "Aucune donnée d'écoute pour cette période",
+    stats_off: "Les statistiques d'écoute sont désactivées dans les paramètres",
+    stats_period_lbl: "Période",
+    stats_today: "Aujourd'hui",
+    stats_7d: "7 jours",
+    stats_30d: "30 jours",
+    stats_12m: "12 mois",
+    stats_all: "Depuis toujours",
+    stats_custom: "Personnalisé",
+    stats_from: "Du (AAAA-MM-JJ)",
+    stats_to: "Au (AAAA-MM-JJ)",
+    stats_apply: "Appliquer",
+    stats_invalid_range: "Saisissez une plage valide (AAAA-MM-JJ), début avant la fin.",
+    stats_total_time: "Temps d'écoute",
+    stats_plays: "Lectures",
+    stats_unique_tracks: "Titres uniques",
+    stats_avg_play: "Lecture moyenne",
+    stats_completion: "Taux de fin",
+    stats_active_days: "Jours actifs",
+    stats_current_streak: "Série actuelle",
+    stats_longest_streak: "Série la plus longue",
+    stats_best_day: "Jour le plus actif",
+    stats_activity: "Activité d'écoute",
+    stats_top_tracks: "Titres favoris",
+    stats_top_albums: "Albums favoris",
+    stats_top_genres: "Genres favoris",
+    stats_by_hour: "Écoute par heure",
+    stats_by_provider: "Par fournisseur",
+    stats_unknown_album: "Album inconnu",
+    stats_days: "jours",
+    stats_hours: "h",
+    stats_minutes: "min",
+    stats_seconds: "s",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
@@ -413,4 +455,17 @@ fn n_plays(n: u64) -> String {
         crate::util::format_count(n),
         zero_or_one(n, "écoute", "écoutes")
     )
+}
+
+const MONTHS: [&str; 12] = [
+    "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.",
+    "déc.",
+];
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{} {}", day, MONTHS[(month - 1) as usize])
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{} {}", MONTHS[(month - 1) as usize], year)
 }

@@ -400,6 +400,48 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("المدى: {s}–{e}"),
     palette_set_range_open: |s| format!("الحد الأدنى: {s}"),
     palette_set_clamped: |s| format!("خارج المدى — سيستخدم {s}"),
+    stats: "الإحصائيات",
+    stats_collect_lbl: "جمع إحصائيات الاستماع",
+    stats_collect_desc: "تسجّل ما تستمع إليه ومدته محليًا على هذا الجهاز.",
+    stats_open: "فتح الإحصائيات",
+    stats_clear: "مسح بيانات الإحصائيات",
+    stats_clear_confirm: "حذف كل سجل الاستماع؟",
+    stats_cleared: "تم مسح سجل الاستماع",
+    stats_empty: "لا توجد بيانات استماع لهذه الفترة",
+    stats_off: "إحصائيات الاستماع معطّلة في الإعدادات",
+    stats_period_lbl: "الفترة",
+    stats_today: "اليوم",
+    stats_7d: "٧ أيام",
+    stats_30d: "٣٠ يومًا",
+    stats_12m: "١٢ شهرًا",
+    stats_all: "كل الوقت",
+    stats_custom: "مخصص",
+    stats_from: "من (YYYY-MM-DD)",
+    stats_to: "إلى (YYYY-MM-DD)",
+    stats_apply: "تطبيق",
+    stats_invalid_range: "أدخل نطاقًا صالحًا (YYYY-MM-DD)، البداية قبل النهاية.",
+    stats_total_time: "وقت الاستماع",
+    stats_plays: "عمليات التشغيل",
+    stats_unique_tracks: "مسارات فريدة",
+    stats_avg_play: "متوسط التشغيل",
+    stats_completion: "نسبة الإكمال",
+    stats_active_days: "الأيام النشطة",
+    stats_current_streak: "السلسلة الحالية",
+    stats_longest_streak: "أطول سلسلة",
+    stats_best_day: "أكثر يوم نشاطًا",
+    stats_activity: "نشاط الاستماع",
+    stats_top_tracks: "أفضل المسارات",
+    stats_top_albums: "أفضل الألبومات",
+    stats_top_genres: "أفضل الأنواع",
+    stats_by_hour: "الاستماع حسب الساعة",
+    stats_by_provider: "حسب المزوّد",
+    stats_unknown_album: "ألبوم غير معروف",
+    stats_days: "يومًا",
+    stats_hours: "س",
+    stats_minutes: "د",
+    stats_seconds: "ث",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Rtl,
 };
 
@@ -416,4 +458,27 @@ fn n_plays(n: u64) -> String {
         crate::util::format_count(n),
         arabic(n, "تشغيل", "تشغيلان", "تشغيلات", "تشغيل")
     )
+}
+
+const MONTHS: [&str; 12] = [
+    "يناير",
+    "فبراير",
+    "مارس",
+    "أبريل",
+    "مايو",
+    "يونيو",
+    "يوليو",
+    "أغسطس",
+    "سبتمبر",
+    "أكتوبر",
+    "نوفمبر",
+    "ديسمبر",
+];
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{} {}", day, MONTHS[(month - 1) as usize])
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{} {}", MONTHS[(month - 1) as usize], year)
 }

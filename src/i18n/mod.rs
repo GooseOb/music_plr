@@ -3,6 +3,7 @@ use std::{
     fmt::{self, Write},
 };
 
+use chrono::{DateTime, Datelike, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -507,7 +508,71 @@ pub struct Strings {
     pub palette_set_range: fn(&str, &str) -> String,
     pub palette_set_range_open: fn(&str) -> String,
     pub palette_set_clamped: fn(&str) -> String,
+    pub stats: &'static str,
+    pub stats_collect_lbl: &'static str,
+    pub stats_collect_desc: &'static str,
+    pub stats_open: &'static str,
+    pub stats_clear: &'static str,
+    pub stats_clear_confirm: &'static str,
+    pub stats_cleared: &'static str,
+    pub stats_empty: &'static str,
+    pub stats_off: &'static str,
+    pub stats_period_lbl: &'static str,
+    pub stats_today: &'static str,
+    pub stats_7d: &'static str,
+    pub stats_30d: &'static str,
+    pub stats_12m: &'static str,
+    pub stats_all: &'static str,
+    pub stats_custom: &'static str,
+    pub stats_from: &'static str,
+    pub stats_to: &'static str,
+    pub stats_apply: &'static str,
+    pub stats_invalid_range: &'static str,
+    pub stats_total_time: &'static str,
+    pub stats_plays: &'static str,
+    pub stats_unique_tracks: &'static str,
+    pub stats_avg_play: &'static str,
+    pub stats_completion: &'static str,
+    pub stats_active_days: &'static str,
+    pub stats_current_streak: &'static str,
+    pub stats_longest_streak: &'static str,
+    pub stats_best_day: &'static str,
+    pub stats_activity: &'static str,
+    pub stats_top_tracks: &'static str,
+    pub stats_top_albums: &'static str,
+    pub stats_top_genres: &'static str,
+    pub stats_by_hour: &'static str,
+    pub stats_by_provider: &'static str,
+    pub stats_unknown_album: &'static str,
+    pub stats_days: &'static str,
+    pub stats_hours: &'static str,
+    pub stats_minutes: &'static str,
+    pub stats_seconds: &'static str,
+    pub stats_month_day: fn(u32, u32) -> String,
+    pub stats_year_month: fn(i32, u32) -> String,
     pub direction: Direction,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DateGranularity {
+    Hour,
+    Day,
+    Month,
+}
+
+pub(crate) fn date_from_secs(secs: u64) -> Option<DateTime<Utc>> {
+    DateTime::from_timestamp(i64::try_from(secs).unwrap_or(i64::MAX), 0)
+}
+
+pub fn stats_date_label(secs: u64, granularity: DateGranularity, strings: &Strings) -> String {
+    let Some(date) = date_from_secs(secs) else {
+        return secs.to_string();
+    };
+    match granularity {
+        DateGranularity::Hour => format!("{:02}:00", date.hour()),
+        DateGranularity::Day => (strings.stats_month_day)(date.month(), date.day()),
+        DateGranularity::Month => (strings.stats_year_month)(date.year(), date.month()),
+    }
 }
 
 impl Strings {
@@ -653,6 +718,45 @@ mod tests {
                 let reason = s.error_reason_on(*provider, &error);
                 let named = format!("{}: {}", s.provider(*provider), s.error_reason(&error));
                 assert_eq!(reason, named, "{lang:?} {provider:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn stats_dates_are_localized() {
+        let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 10)
+            .unwrap()
+            .and_hms_opt(0, 0, 0)
+            .unwrap()
+            .and_utc()
+            .timestamp()
+            .try_into()
+            .unwrap_or(0);
+        let english = Language::En.strings();
+        assert_eq!(
+            stats_date_label(day, DateGranularity::Day, english),
+            "Dec 10"
+        );
+        for lang in Language::ALL {
+            let s = lang.strings();
+            assert!(
+                !stats_date_label(day, DateGranularity::Day, s)
+                    .trim()
+                    .is_empty(),
+                "{lang:?}"
+            );
+            assert!(
+                !stats_date_label(day, DateGranularity::Month, s)
+                    .trim()
+                    .is_empty(),
+                "{lang:?}"
+            );
+            if lang != Language::En {
+                assert_ne!(
+                    stats_date_label(day, DateGranularity::Day, s),
+                    stats_date_label(day, DateGranularity::Day, english),
+                    "{lang:?}"
+                );
             }
         }
     }

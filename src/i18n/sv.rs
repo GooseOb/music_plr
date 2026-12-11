@@ -402,6 +402,48 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("Intervall: {s}–{e}"),
     palette_set_range_open: |s| format!("Minimum: {s}"),
     palette_set_clamped: |s| format!("Utanför intervallet — {s} används"),
+    stats: "Statistik",
+    stats_collect_lbl: "Samla lyssningsstatistik",
+    stats_collect_desc: "Registrerar vad du lyssnar på och hur länge, lokalt på den här enheten.",
+    stats_open: "Öppna statistik",
+    stats_clear: "Rensa statistikdata",
+    stats_clear_confirm: "Ta bort all lyssningshistorik?",
+    stats_cleared: "Lyssningshistorik rensad",
+    stats_empty: "Ingen lyssningsdata för den här perioden",
+    stats_off: "Lyssningsstatistiken är avstängd i inställningarna",
+    stats_period_lbl: "Period",
+    stats_today: "Idag",
+    stats_7d: "7 dagar",
+    stats_30d: "30 dagar",
+    stats_12m: "12 månader",
+    stats_all: "All tid",
+    stats_custom: "Anpassad",
+    stats_from: "Från (YYYY-MM-DD)",
+    stats_to: "Till (YYYY-MM-DD)",
+    stats_apply: "Använd",
+    stats_invalid_range: "Ange ett giltigt intervall (YYYY-MM-DD), start före slut.",
+    stats_total_time: "Lyssningstid",
+    stats_plays: "Uppspelningar",
+    stats_unique_tracks: "Unika spår",
+    stats_avg_play: "Genomsnittlig uppspelning",
+    stats_completion: "Slutförandegrad",
+    stats_active_days: "Aktiva dagar",
+    stats_current_streak: "Nuvarande svit",
+    stats_longest_streak: "Längsta svit",
+    stats_best_day: "Mest aktiva dag",
+    stats_activity: "Lyssningsaktivitet",
+    stats_top_tracks: "Topplåtar",
+    stats_top_albums: "Toppalbum",
+    stats_top_genres: "Toppgenrer",
+    stats_by_hour: "Lyssning per timme",
+    stats_by_provider: "Efter leverantör",
+    stats_unknown_album: "Okänt album",
+    stats_days: "dagar",
+    stats_hours: "h",
+    stats_minutes: "min",
+    stats_seconds: "s",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
@@ -415,4 +457,16 @@ fn n_plays(n: u64) -> String {
         crate::util::format_count(n),
         two(n, "uppspelning", "uppspelningar")
     )
+}
+
+const MONTHS: [&str; 12] = [
+    "jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec",
+];
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{} {}", day, MONTHS[(month - 1) as usize])
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{} {}", MONTHS[(month - 1) as usize], year)
 }

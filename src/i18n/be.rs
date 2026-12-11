@@ -405,6 +405,48 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("Дыяпазон: {s}–{e}"),
     palette_set_range_open: |s| format!("Мінімум: {s}"),
     palette_set_clamped: |s| format!("Па-за дыяпазонам — будзе {s}"),
+    stats: "Статыстыка",
+    stats_collect_lbl: "Зьбіраць статыстыку праслухоўваньня",
+    stats_collect_desc: "Запісвае, што вы слухаеце і як доўга, лякальна на гэтай прыладзе.",
+    stats_open: "Адкрыць статыстыку",
+    stats_clear: "Ачысьціць даныя статыстыкі",
+    stats_clear_confirm: "Выдаліць усю гісторыю праслухоўваньня?",
+    stats_cleared: "Гісторыя праслухоўваньня ачышчана",
+    stats_empty: "Няма даных праслухоўваньня за гэты перыяд",
+    stats_off: "Статыстыка праслухоўваньня адключана ў наладах",
+    stats_period_lbl: "Пэрыяд",
+    stats_today: "Сёння",
+    stats_7d: "7 дзён",
+    stats_30d: "30 дзён",
+    stats_12m: "12 месяцаў",
+    stats_all: "Увесь час",
+    stats_custom: "Уласны",
+    stats_from: "З (YYYY-MM-DD)",
+    stats_to: "Да (YYYY-MM-DD)",
+    stats_apply: "Ужыць",
+    stats_invalid_range: "Увядзіце правільны дыяпазон (YYYY-MM-DD), пачатак раней за канец.",
+    stats_total_time: "Час праслухоўваньня",
+    stats_plays: "Прайграваньні",
+    stats_unique_tracks: "Унікальныя трэкі",
+    stats_avg_play: "Сярэдняе прайграваньне",
+    stats_completion: "Працэнт завяршэньня",
+    stats_active_days: "Актыўныя дні",
+    stats_current_streak: "Бягучая сэрыя",
+    stats_longest_streak: "Найдаўжэйшая сэрыя",
+    stats_best_day: "Самы актыўны дзень",
+    stats_activity: "Актыўнасьць праслухоўваньня",
+    stats_top_tracks: "Найлепшыя трэкі",
+    stats_top_albums: "Найлепшыя альбомы",
+    stats_top_genres: "Найлепшыя жанры",
+    stats_by_hour: "Праслухоўваньне па гадзінах",
+    stats_by_provider: "Па правайдэру",
+    stats_unknown_album: "Невядомы альбом",
+    stats_days: "дзён",
+    stats_hours: "г",
+    stats_minutes: "хв",
+    stats_seconds: "с",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
@@ -422,4 +464,16 @@ fn n_plays(n: u64) -> String {
         crate::util::format_count(n),
         slavic(n, "прайграваньне", "прайграваньні", "прайграваньняў")
     )
+}
+
+const MONTHS: [&str; 12] = [
+    "студ", "лют", "сак", "кра", "тра", "чэр", "ліп", "жні", "вер", "кас", "ліс", "сьне",
+];
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{} {}", day, MONTHS[(month - 1) as usize])
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{} {}", MONTHS[(month - 1) as usize], year)
 }

@@ -12,7 +12,7 @@ page or anything that measures geometry. State ownership is in
   the track count or a refresh glyph while a write is in flight), local import.
 - **Main**: `SplitNode` tiling of panes, each with its own search bar + view
   (`ViewKind`: Home, Search, SongRadio, ArtistRadio, Artist, Album, PlaylistView,
-  Playlist, Downloads, Trashbin, Settings). Split panes show a header; single-pane
+  Playlist, Downloads, Trashbin, Settings, Stats). Split panes show a header; single-pane
   mode has none.
 - **Queue panel** (`QUEUE_MIN_WIDTH = 240.0`; the Up Next header's shuffle button
   randomizes the upcoming tracks); **Playbar**: track info, progress, controls
@@ -24,7 +24,7 @@ page or anything that measures geometry. State ownership is in
 
 `ViewKind` (`app/view_data.rs`) is the per-view state:
 `Home`/`Search`/`SongRadio`/`ArtistRadio`/`Artist`/`Album`/`PlaylistView`/
-`Playlist`/`Downloads`/`Trashbin`/`Settings`. Variants hold data structs; callers
+`Playlist`/`Downloads`/`Trashbin`/`Settings`/`Stats`. Variants hold data structs; callers
 destructure `kind` once and read child fields directly (no per-field accessor
 methods).
 
@@ -34,6 +34,19 @@ through the shared `view_track_page` header: `track_page_header`, whose
 themselves, while store-backed pages build the same header and list their own
 buttons. `RadioData` is just a seed title plus the header thumbnail key. The local
 `Playlist` page's header variant is described in [data.md](data.md#playlists).
+
+## Statistics page
+
+`ViewKind::Stats(StatsData)` is opened from the palette's Views group or the
+Settings link. The page itself owns the selected period (presets plus an ISO
+custom range), the range drafts, the hover index and the derived snapshot; only
+the on/off collection gate is a setting. `StatsAction` messages carry a `PaneId`,
+so panes keep independent periods. Aggregation happens in update, is cached on
+the page and keyed by period, history revision and hour — `view()` only reads it.
+The activity chart is a canvas widget; the ranked sections reuse themed progress
+bars. Clicking an activity bar focuses that bucket for the rest of the page
+while the chart keeps showing the full period; clicking the same bar again
+restores the selected period.
 
 ## Lists are addressed by `PaneId`
 

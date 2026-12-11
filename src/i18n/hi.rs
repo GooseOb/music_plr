@@ -402,9 +402,74 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("सीमा: {s}–{e}"),
     palette_set_range_open: |s| format!("न्यूनतम: {s}"),
     palette_set_clamped: |s| format!("सीमा से बाहर — {s} इस्तेमाल होगा"),
+    stats: "आंकड़े",
+    stats_collect_lbl: "सुनने के आंकड़े इकट्ठा करें",
+    stats_collect_desc: "यह डिवाइस पर स्थानीय रूप से दर्ज करता है कि आप क्या और कितने समय तक सुनते हैं।",
+    stats_open: "आंकड़े खोलें",
+    stats_clear: "आंकड़ों का डेटा हटाएँ",
+    stats_clear_confirm: "पूरा सुनने का इतिहास हटाएँ?",
+    stats_cleared: "सुनने का इतिहास हटाया गया",
+    stats_empty: "इस अवधि का कोई सुनने डेटा नहीं",
+    stats_off: "सुनने के आंकड़े सेटिंग्स में बंद हैं",
+    stats_period_lbl: "अवधि",
+    stats_today: "आज",
+    stats_7d: "7 दिन",
+    stats_30d: "30 दिन",
+    stats_12m: "12 महीने",
+    stats_all: "पूरा समय",
+    stats_custom: "कस्टम",
+    stats_from: "से (YYYY-MM-DD)",
+    stats_to: "तक (YYYY-MM-DD)",
+    stats_apply: "लागू करें",
+    stats_invalid_range: "मान्य अवधि दर्ज करें (YYYY-MM-DD), शुरुआत अंत से पहले।",
+    stats_total_time: "सुना गया समय",
+    stats_plays: "प्ले",
+    stats_unique_tracks: "अद्वितीय ट्रैक",
+    stats_avg_play: "औसत प्ले",
+    stats_completion: "पूर्णता दर",
+    stats_active_days: "सक्रिय दिन",
+    stats_current_streak: "वर्तमान सिलसिला",
+    stats_longest_streak: "सबसे लंबा सिलसिला",
+    stats_best_day: "सबसे सक्रिय दिन",
+    stats_activity: "सुनने की गतिविधि",
+    stats_top_tracks: "शीर्ष ट्रैक",
+    stats_top_albums: "शीर्ष एल्बम",
+    stats_top_genres: "शीर्ष शैली",
+    stats_by_hour: "घंटे अनुसार सुनना",
+    stats_by_provider: "प्रदाता अनुसार",
+    stats_unknown_album: "अज्ञात एल्बम",
+    stats_days: "दिन",
+    stats_hours: "घं",
+    stats_minutes: "मि",
+    stats_seconds: "से",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
 fn n_tracks(n: usize) -> String {
     format!("{n} ट्रैक")
+}
+
+const MONTHS: [&str; 12] = [
+    "जन",
+    "फर",
+    "मार्च",
+    "अप्रैल",
+    "मई",
+    "जून",
+    "जुलाई",
+    "अगस्त",
+    "सितंबर",
+    "अक्टूबर",
+    "नवंबर",
+    "दिसंबर",
+];
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{} {}", day, MONTHS[(month - 1) as usize])
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{} {}", MONTHS[(month - 1) as usize], year)
 }

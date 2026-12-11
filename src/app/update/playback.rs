@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     app::{pane::PaneId, ViewKind},
-    data::{cache::StreamCache, JsonStore},
+    data::{cache::StreamCache, listening_history::PlayEndReason, JsonStore},
     load_state::LoadState,
     providers::ProviderId,
 };
@@ -264,6 +264,7 @@ impl MusicPlayer {
     }
 
     pub fn play_track_internal(&mut self, track: &Track, preferred: ProviderId) {
+        self.begin_listen(track);
         self.track_loading = true;
         self.progress = 0.0;
         self.progress_at = std::time::Instant::now();
@@ -321,6 +322,7 @@ impl MusicPlayer {
                         // Truly nothing playable: explain why and drop the
                         // spinner — nothing downstream will clear it.
                         self.track_loading = false;
+                        self.finish_listen(PlayEndReason::Stopped);
                         if track.providers.keys().any(|p| p.uses_ytdlp()) {
                             self.notify(self.strings.deps_play_requires_yt_dlp);
                         } else {
@@ -480,6 +482,7 @@ impl MusicPlayer {
     }
 
     pub fn next_track(&mut self) {
+        self.finish_listen(PlayEndReason::Skipped);
         if let Some(old) = self.session.queue.current().cloned() {
             self.session
                 .queue
@@ -506,6 +509,7 @@ impl MusicPlayer {
     }
 
     pub fn previous_track(&mut self) {
+        self.finish_listen(PlayEndReason::Skipped);
         let Some(prev_pos) = self
             .session
             .queue

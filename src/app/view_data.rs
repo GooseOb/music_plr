@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use super::home::HomeData;
+use super::{
+    home::HomeData,
+    stats::{SnapshotKey, StatsPeriod, StatsSnapshot},
+};
 use crate::{
     data::library::{CardRef, LibraryItem, LibraryKind},
     load_state::LoadState,
@@ -38,6 +41,27 @@ pub struct SearchData {
     pub exhausted: bool,
     #[serde(skip)]
     pub append_in_flight: bool,
+}
+
+/// The Statistics page's own state. The period, its custom-range drafts and
+/// the derived snapshot live here rather than in the config: choosing a period
+/// is an action on the page, not a setting.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct StatsData {
+    pub period: StatsPeriod,
+    pub date_from: String,
+    pub date_to: String,
+    #[serde(skip)]
+    pub clear_confirm: bool,
+    #[serde(skip)]
+    pub hover: Option<usize>,
+    /// Time span of the activity bar the user focused, if any.
+    #[serde(skip)]
+    pub bucket_selection: Option<(u64, u64)>,
+    #[serde(skip)]
+    pub snapshot: Option<StatsSnapshot>,
+    #[serde(skip)]
+    pub snapshot_key: Option<SnapshotKey>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -141,6 +165,7 @@ pub enum ViewKind {
     Downloads,
     Trashbin,
     Settings,
+    Stats(Box<StatsData>),
 }
 
 impl From<&LibraryItem> for ViewKind {
@@ -341,6 +366,7 @@ impl ViewData {
             (ViewKind::Downloads, ViewKind::Downloads)
             | (ViewKind::Trashbin, ViewKind::Trashbin)
             | (ViewKind::Settings, ViewKind::Settings)
+            | (ViewKind::Stats(_), ViewKind::Stats(_))
             | (ViewKind::Home(_), ViewKind::Home(_)) => true,
             _ => false,
         }
@@ -413,6 +439,27 @@ impl ViewData {
         Self {
             kind: ViewKind::Settings,
             ..Default::default()
+        }
+    }
+
+    pub fn new_stats() -> Self {
+        Self {
+            kind: ViewKind::Stats(Box::<StatsData>::default()),
+            ..Default::default()
+        }
+    }
+
+    pub fn stats(&self) -> Option<&StatsData> {
+        match &self.kind {
+            ViewKind::Stats(data) => Some(data.as_ref()),
+            _ => None,
+        }
+    }
+
+    pub fn stats_mut(&mut self) -> Option<&mut StatsData> {
+        match &mut self.kind {
+            ViewKind::Stats(data) => Some(data.as_mut()),
+            _ => None,
         }
     }
 

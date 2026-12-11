@@ -1,7 +1,10 @@
 use super::MusicPlayer;
 use crate::{
     app::{custom_provider::ConnectionTest, message::BackendResult},
-    data::{config, custom_providers, custom_providers::CustomProviderKind, JsonStore},
+    data::{
+        config, custom_providers, custom_providers::CustomProviderKind,
+        listening_history::PlayEndReason, JsonStore,
+    },
     providers::ProviderId,
     theme::AppTheme,
 };
@@ -33,6 +36,8 @@ pub enum SettingsChange {
     /// Switch a lyrics provider off (or back on) in Settings. Disabled lyrics
     /// providers disappear from the lyrics provider picker.
     LyricsProviderEnabled(crate::lyrics::LyricsProvider, bool),
+    /// Enable or disable listening-event recording.
+    CollectStats(bool),
 }
 
 impl MusicPlayer {
@@ -135,6 +140,12 @@ impl MusicPlayer {
             SettingsChange::LyricsProviderEnabled(provider, enabled) => {
                 self.set_lyrics_provider_enabled(provider, enabled);
             }
+            SettingsChange::CollectStats(enabled) => {
+                if !enabled {
+                    self.finish_and_flush_stats(PlayEndReason::Stopped);
+                }
+                self.set_config(|c| c.collect_stats = enabled);
+            }
         }
     }
 
@@ -156,6 +167,7 @@ impl MusicPlayer {
     }
 
     pub fn handle_settings_reset_defaults(&mut self) {
+        self.finish_and_flush_stats(PlayEndReason::Stopped);
         self.config = config::Config::default();
         self.set_config(|_| {});
         crate::deps::set_cookie_browser(self.config.cookie_browser.clone());

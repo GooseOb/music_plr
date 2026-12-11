@@ -405,6 +405,48 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("Диапазон: {s}–{e}"),
     palette_set_range_open: |s| format!("Минимум: {s}"),
     palette_set_clamped: |s| format!("Вне диапазона — будет {s}"),
+    stats: "Статистика",
+    stats_collect_lbl: "Собирать статистику прослушивания",
+    stats_collect_desc: "Записывает, что вы слушаете и как долго, локально на этом устройстве.",
+    stats_open: "Открыть статистику",
+    stats_clear: "Очистить данные статистики",
+    stats_clear_confirm: "Удалить всю историю прослушивания?",
+    stats_cleared: "История прослушивания очищена",
+    stats_empty: "Нет данных прослушивания за этот период",
+    stats_off: "Статистика прослушивания отключена в настройках",
+    stats_period_lbl: "Период",
+    stats_today: "Сегодня",
+    stats_7d: "7 дней",
+    stats_30d: "30 дней",
+    stats_12m: "12 месяцев",
+    stats_all: "Всё время",
+    stats_custom: "Произвольный",
+    stats_from: "С (YYYY-MM-DD)",
+    stats_to: "По (YYYY-MM-DD)",
+    stats_apply: "Применить",
+    stats_invalid_range: "Введите корректный диапазон (YYYY-MM-DD), начало раньше конца.",
+    stats_total_time: "Время прослушивания",
+    stats_plays: "Воспроизведения",
+    stats_unique_tracks: "Уникальные треки",
+    stats_avg_play: "Среднее воспроизведение",
+    stats_completion: "Процент завершения",
+    stats_active_days: "Активные дни",
+    stats_current_streak: "Текущая серия",
+    stats_longest_streak: "Самая длинная серия",
+    stats_best_day: "Самый активный день",
+    stats_activity: "Активность прослушивания",
+    stats_top_tracks: "Лучшие треки",
+    stats_top_albums: "Лучшие альбомы",
+    stats_top_genres: "Лучшие жанры",
+    stats_by_hour: "Прослушивание по часам",
+    stats_by_provider: "По провайдеру",
+    stats_unknown_album: "Неизвестный альбом",
+    stats_days: "дней",
+    stats_hours: "ч",
+    stats_minutes: "мин",
+    stats_seconds: "с",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
@@ -422,4 +464,16 @@ fn n_plays(n: u64) -> String {
         crate::util::format_count(n),
         slavic(n, "воспроизведение", "воспроизведения", "воспроизведений")
     )
+}
+
+const MONTHS: [&str; 12] = [
+    "янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек",
+];
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{} {}", day, MONTHS[(month - 1) as usize])
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{} {}", MONTHS[(month - 1) as usize], year)
 }

@@ -1,7 +1,7 @@
 use iced::widget::Column;
 
 use super::{
-    artist, home, lyrics, playlist, search, settings, track_list_search, Element, Message,
+    artist, home, lyrics, playlist, search, settings, stats, track_list_search, Element, Message,
     MusicPlayer,
 };
 use crate::{
@@ -47,6 +47,7 @@ pub(super) fn view_main_content(
             ViewKind::Downloads => playlist::view_downloads(player, pane),
             ViewKind::Trashbin => playlist::view_trashbin(player, pane),
             ViewKind::Settings => settings::view_settings(player),
+            ViewKind::Stats(data) => stats::view_stats(player, pane, data),
         }
     };
 

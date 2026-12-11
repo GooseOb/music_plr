@@ -402,6 +402,48 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("Bereich: {s}–{e}"),
     palette_set_range_open: |s| format!("Minimum: {s}"),
     palette_set_clamped: |s| format!("Außerhalb des Bereichs — wird {s} verwendet"),
+    stats: "Statistik",
+    stats_collect_lbl: "Hörstatistik sammeln",
+    stats_collect_desc: "Zeichnet auf, was du wie lange hörst – lokal auf diesem Gerät.",
+    stats_open: "Statistik öffnen",
+    stats_clear: "Statistikdaten löschen",
+    stats_clear_confirm: "Alle Hörverläufe löschen?",
+    stats_cleared: "Hörverlauf gelöscht",
+    stats_empty: "Keine Hördaten für diesen Zeitraum",
+    stats_off: "Hörstatistik ist in den Einstellungen deaktiviert",
+    stats_period_lbl: "Zeitraum",
+    stats_today: "Heute",
+    stats_7d: "7 Tage",
+    stats_30d: "30 Tage",
+    stats_12m: "12 Monate",
+    stats_all: "Gesamt",
+    stats_custom: "Benutzerdefiniert",
+    stats_from: "Von (JJJJ-MM-TT)",
+    stats_to: "Bis (JJJJ-MM-TT)",
+    stats_apply: "Anwenden",
+    stats_invalid_range: "Gib einen gültigen Zeitraum ein (JJJJ-MM-TT), Beginn vor Ende.",
+    stats_total_time: "Hörzeit",
+    stats_plays: "Wiedergaben",
+    stats_unique_tracks: "Verschiedene Titel",
+    stats_avg_play: "Durchschnittliche Wiedergabe",
+    stats_completion: "Abschlussquote",
+    stats_active_days: "Aktive Tage",
+    stats_current_streak: "Aktuelle Serie",
+    stats_longest_streak: "Längste Serie",
+    stats_best_day: "Aktivster Tag",
+    stats_activity: "Höraktivität",
+    stats_top_tracks: "Top-Titel",
+    stats_top_albums: "Top-Alben",
+    stats_top_genres: "Top-Genres",
+    stats_by_hour: "Hören nach Stunde",
+    stats_by_provider: "Nach Anbieter",
+    stats_unknown_album: "Unbekanntes Album",
+    stats_days: "Tage",
+    stats_hours: "h",
+    stats_minutes: "Min",
+    stats_seconds: "s",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
@@ -415,4 +457,16 @@ fn n_plays(n: u64) -> String {
         crate::util::format_count(n),
         two(n, "Wiedergabe", "Wiedergaben")
     )
+}
+
+const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez",
+];
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{} {}", day, MONTHS[(month - 1) as usize])
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{} {}", MONTHS[(month - 1) as usize], year)
 }

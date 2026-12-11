@@ -5,6 +5,7 @@ use crate::{
     theme::ThemeKind,
 };
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Config {
     pub download_dir: String,
@@ -56,6 +57,9 @@ pub struct Config {
     /// the lyrics provider picker, and open lyrics panes move to the default.
     #[serde(default)]
     pub disabled_lyrics_providers: std::collections::BTreeSet<LyricsProvider>,
+    /// Whether listening events are recorded for the Statistics page.
+    #[serde(default)]
+    pub collect_stats: bool,
 }
 
 fn default_true() -> bool {
@@ -97,6 +101,7 @@ impl Default for Config {
             check_dep_updates_on_startup: true,
             disabled_providers: std::collections::BTreeSet::new(),
             disabled_lyrics_providers: std::collections::BTreeSet::new(),
+            collect_stats: false,
         }
     }
 }
@@ -159,6 +164,7 @@ mod tests {
             check_dep_updates_on_startup: false,
             disabled_providers: [ProviderId::LastFm].into(),
             disabled_lyrics_providers: [LyricsProvider::Genius].into(),
+            collect_stats: true,
         };
 
         let json = serde_json::to_string(&cfg).unwrap();

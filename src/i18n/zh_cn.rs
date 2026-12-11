@@ -414,9 +414,59 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("范围：{s}–{e}"),
     palette_set_range_open: |s| format!("最小值：{s}"),
     palette_set_clamped: |s| format!("超出范围 — 将使用 {s}"),
+    stats: "统计",
+    stats_collect_lbl: "收集收听统计",
+    stats_collect_desc: "在此设备本地记录你播放的内容与时长。",
+    stats_open: "打开统计",
+    stats_clear: "清除统计数据",
+    stats_clear_confirm: "删除全部收听历史？",
+    stats_cleared: "收听历史已清除",
+    stats_empty: "该时间段没有收听数据",
+    stats_off: "收听统计已在设置中关闭",
+    stats_period_lbl: "时间范围",
+    stats_today: "今天",
+    stats_7d: "7 天",
+    stats_30d: "30 天",
+    stats_12m: "12 个月",
+    stats_all: "全部时间",
+    stats_custom: "自定义",
+    stats_from: "开始 (YYYY-MM-DD)",
+    stats_to: "结束 (YYYY-MM-DD)",
+    stats_apply: "应用",
+    stats_invalid_range: "请输入有效范围 (YYYY-MM-DD)，开始早于结束。",
+    stats_total_time: "收听时长",
+    stats_plays: "播放次数",
+    stats_unique_tracks: "不同曲目",
+    stats_avg_play: "平均播放时长",
+    stats_completion: "完成率",
+    stats_active_days: "活跃天数",
+    stats_current_streak: "当前连续",
+    stats_longest_streak: "最长连续",
+    stats_best_day: "最活跃的一天",
+    stats_activity: "收听活动",
+    stats_top_tracks: "热门曲目",
+    stats_top_albums: "热门专辑",
+    stats_top_genres: "热门流派",
+    stats_by_hour: "按时段收听",
+    stats_by_provider: "按提供方",
+    stats_unknown_album: "未知专辑",
+    stats_days: "天",
+    stats_hours: "小时",
+    stats_minutes: "分",
+    stats_seconds: "秒",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
 fn n_tracks(n: usize) -> String {
     format!("{n} 首")
+}
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{month}月{day}日")
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{year}年{month}月")
 }

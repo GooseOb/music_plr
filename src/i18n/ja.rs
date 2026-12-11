@@ -414,9 +414,59 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("範囲: {s}–{e}"),
     palette_set_range_open: |s| format!("最小: {s}"),
     palette_set_clamped: |s| format!("範囲外 — {s} にします"),
+    stats: "統計",
+    stats_collect_lbl: "再生統計を収集する",
+    stats_collect_desc: "このデバイスに再生した曲と時間をローカルに記録します。",
+    stats_open: "統計を開く",
+    stats_clear: "統計データを消去",
+    stats_clear_confirm: "すべての再生履歴を削除しますか？",
+    stats_cleared: "再生履歴を消去しました",
+    stats_empty: "この期間の再生データはありません",
+    stats_off: "再生統計は設定でオフです",
+    stats_period_lbl: "期間",
+    stats_today: "今日",
+    stats_7d: "7日",
+    stats_30d: "30日",
+    stats_12m: "12か月",
+    stats_all: "全期間",
+    stats_custom: "カスタム",
+    stats_from: "開始 (YYYY-MM-DD)",
+    stats_to: "終了 (YYYY-MM-DD)",
+    stats_apply: "適用",
+    stats_invalid_range: "有効な範囲を入力してください (YYYY-MM-DD)。開始は終了より前にします。",
+    stats_total_time: "再生時間",
+    stats_plays: "再生回数",
+    stats_unique_tracks: "ユニークな曲",
+    stats_avg_play: "平均再生時間",
+    stats_completion: "完了率",
+    stats_active_days: "アクティブな日数",
+    stats_current_streak: "現在の連続日数",
+    stats_longest_streak: "最長連続日数",
+    stats_best_day: "最もアクティブな日",
+    stats_activity: "再生アクティビティ",
+    stats_top_tracks: "人気の曲",
+    stats_top_albums: "人気のアルバム",
+    stats_top_genres: "人気のジャンル",
+    stats_by_hour: "時間帯別の再生",
+    stats_by_provider: "プロバイダー別",
+    stats_unknown_album: "不明なアルバム",
+    stats_days: "日",
+    stats_hours: "時間",
+    stats_minutes: "分",
+    stats_seconds: "秒",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
 fn n_tracks(n: usize) -> String {
     format!("{n} 曲")
+}
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{month}月{day}日")
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{year}年{month}月")
 }

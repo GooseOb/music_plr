@@ -402,6 +402,48 @@ pub const STRINGS: Strings = Strings {
     palette_set_range: |s, e| format!("Rango: {s}–{e}"),
     palette_set_range_open: |s| format!("Mínimo: {s}"),
     palette_set_clamped: |s| format!("Fuera de rango — se usará {s}"),
+    stats: "Estadísticas",
+    stats_collect_lbl: "Recopilar estadísticas de escucha",
+    stats_collect_desc: "Registra lo que escuchas y cuánto tiempo, localmente en este dispositivo.",
+    stats_open: "Abrir estadísticas",
+    stats_clear: "Borrar datos de estadísticas",
+    stats_clear_confirm: "¿Borrar todo el historial de escucha?",
+    stats_cleared: "Historial de escucha borrado",
+    stats_empty: "No hay datos de escucha para este período",
+    stats_off: "Las estadísticas de escucha están desactivadas en Ajustes",
+    stats_period_lbl: "Período",
+    stats_today: "Hoy",
+    stats_7d: "7 días",
+    stats_30d: "30 días",
+    stats_12m: "12 meses",
+    stats_all: "Todo el tiempo",
+    stats_custom: "Personalizado",
+    stats_from: "Desde (AAAA-MM-DD)",
+    stats_to: "Hasta (AAAA-MM-DD)",
+    stats_apply: "Aplicar",
+    stats_invalid_range: "Introduce un rango válido (AAAA-MM-DD), inicio anterior al fin.",
+    stats_total_time: "Tiempo escuchado",
+    stats_plays: "Reproducciones",
+    stats_unique_tracks: "Pistas únicas",
+    stats_avg_play: "Reproducción media",
+    stats_completion: "Tasa de finalización",
+    stats_active_days: "Días activos",
+    stats_current_streak: "Racha actual",
+    stats_longest_streak: "Racha más larga",
+    stats_best_day: "Día más activo",
+    stats_activity: "Actividad de escucha",
+    stats_top_tracks: "Pistas favoritas",
+    stats_top_albums: "Álbumes favoritos",
+    stats_top_genres: "Géneros favoritos",
+    stats_by_hour: "Escucha por hora",
+    stats_by_provider: "Por proveedor",
+    stats_unknown_album: "Álbum desconocido",
+    stats_days: "días",
+    stats_hours: "h",
+    stats_minutes: "min",
+    stats_seconds: "s",
+    stats_month_day,
+    stats_year_month,
     direction: Direction::Ltr,
 };
 
@@ -415,4 +457,16 @@ fn n_plays(n: u64) -> String {
         crate::util::format_count(n),
         two(n, "reproducción", "reproducciones")
     )
+}
+
+const MONTHS: [&str; 12] = [
+    "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic",
+];
+
+fn stats_month_day(month: u32, day: u32) -> String {
+    format!("{} {}", day, MONTHS[(month - 1) as usize])
+}
+
+fn stats_year_month(year: i32, month: u32) -> String {
+    format!("{} {}", MONTHS[(month - 1) as usize], year)
 }

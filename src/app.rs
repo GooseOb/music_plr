@@ -20,6 +20,7 @@ pub mod pane;
 pub mod set_field;
 mod shortcut;
 mod state;
+pub mod stats;
 mod translate_dialog;
 mod ui;
 mod update;
@@ -40,5 +41,6 @@ pub use shortcut::Shortcut;
 pub use state::{
     MusicPlayer, PendingCache, PendingPlaylistWrite, PendingServerRename, ServerPlaylistUndo, Toast,
 };
+pub use stats::{StatsAction, StatsSnapshot};
 pub use translate_dialog::{TranslateDialog, TranslationRequest};
-pub use view_data::{RadioData, ViewData, ViewKind};
+pub use view_data::{RadioData, StatsData, ViewData, ViewKind};

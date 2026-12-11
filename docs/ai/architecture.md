@@ -26,22 +26,23 @@ src/
 ├── app/translate_dialog.rs # TranslateDialog (AI-translate popup)
 ├── app/dependency_dialog.rs# DependencyDialog + DepOpState (startup + Settings installs)
 ├── app/lyrics_state.rs     # LyricsState + LyricsViewMode
+├── app/stats.rs            # StatsPeriod, snapshot aggregation, pending-listen state
 ├── app/ui/                 # pure view: mod, styles, direction, content, home, artist, lyrics,
 │                           #   playlist, playbar, progress_bar, queue, search, settings, sidebar,
-│                           #   shared_components, spinner, split, track_list, track_list_search,
-│                           #   right_click (RightClickArea)
+│                           #   stats, stats_chart (canvas bars), shared_components, spinner, split,
+│                           #   track_list, track_list_search, right_click (RightClickArea)
 ├── app/ui/overlays/        # mod (dispatch + shared chrome) + edit, menus, palette, playlist,
 │                           #   import, translate, deps — one file per dialog
 ├── app/update/             # per-domain handlers: actions, artist, dispatch, drag, edit_track, home,
 │                           #   input, navigation, operation, palette, playback, playlists, search,
-│                           #   selection, server_playlists, session, settings, tick, translate,
+│                           #   selection, server_playlists, session, settings, stats, tick, translate,
 │                           #   updates/ (version check + self-update; updater.sh/.bat)
 │                           #   dispatch.rs holds update()/subscription()
 ├── audio/                  # mod (AudioPlayer: rodio + yt-dlp process), growing, decoder,
 │                           #   symphonia_source, normalization — see audio.md
 ├── data/                   # JsonStore trait + one store per file: cache, config, custom_providers,
-│                           #   downloads, home_cache, library, lyrics_cache, playlists,
-│                           #   s3_playlists, search_history, server_playlists, session, thumbnails,
+│                           #   downloads, home_cache, library, listening_history, lyrics_cache,
+│                           #   playlists, s3_playlists, search_history, server_playlists, session, thumbnails,
 │                           #   trashbin — see data.md
 ├── deps.rs                 # runtime dependency detection + verified yt-dlp self-install
 ├── net.rs                  # shared HTTP agents, User-Agent, throttled body reader, SHA-256
@@ -78,7 +79,8 @@ src/
   time), `drag`, `bounds`, `track_list_search`, playback anchor
   (`progress` + `progress_at` + `duration`), `selection_anchor`, `clipboard`,
   `dep_ops`, `translation_requests`, `server_playlist_writes`,
-  `pending_server_renames`.
+  `pending_server_renames`, the in-flight listening event and the throttled
+  history writes.
 - `Pane` (`app/pane.rs`) owns `nav_history: Vec<Arc<ViewData>>` (capped at 20;
   shared so Back/Forward and the now-playing snapshot are refcount moves),
   `nav_history_pos`, search-bar state and `lyrics: Option<LyricsState>`.

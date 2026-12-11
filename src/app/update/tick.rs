@@ -13,7 +13,9 @@ use crate::{
         pane::{is_main_pane, PaneId},
         Dialog, ViewKind,
     },
-    data::{cache::StreamCache, thumbnails::ThumbnailIndex, JsonStore},
+    data::{
+        cache::StreamCache, listening_history::PlayEndReason, thumbnails::ThumbnailIndex, JsonStore,
+    },
     providers::SearchTab,
     types::Track,
 };
@@ -63,14 +65,17 @@ impl MusicPlayer {
         let s = self.audio.get_state();
         self.drain_audio_events();
         self.sync_playback_state(&s);
+        self.tick_listen(self.is_playing);
         self.register_pending_cache(&s);
         self.auto_advance(&s);
 
         self.update_media_controls_if_dirty();
         self.flush_session();
+        self.flush_stats(false);
         self.flush_server_playlist_renames();
 
         for pane in self.pane_ids_unsorted() {
+            self.refresh_stats_snapshot(pane);
             if self.pane(pane).lyrics.is_some() {
                 self.ensure_lyrics_for_current(pane);
                 self.flush_note_draft(pane);
@@ -145,6 +150,7 @@ impl MusicPlayer {
         if !(s.stream_finished && !s.is_playing && !self.track_loading) {
             return;
         }
+        self.finish_listen(PlayEndReason::Completed);
         if self.session.repeat {
             if let Some(track) = self.session.queue.current().cloned() {
                 self.play_track_internal(&track, track.source);
@@ -311,6 +317,7 @@ impl MusicPlayer {
             E::Next => self.next_track(),
             E::Previous => self.previous_track(),
             E::Stop => {
+                self.finish_listen(PlayEndReason::Stopped);
                 self.track_loading = false;
                 if self.is_playing {
                     self.toggle_play_pause();

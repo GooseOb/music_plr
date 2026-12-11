@@ -203,14 +203,16 @@ pub enum PaletteView {
     Downloads,
     Trashbin,
     Settings,
+    Stats,
 }
 
 impl PaletteView {
-    pub const ALL: [PaletteView; 4] = [
+    pub const ALL: [PaletteView; 5] = [
         PaletteView::Home,
         PaletteView::Downloads,
         PaletteView::Trashbin,
         PaletteView::Settings,
+        PaletteView::Stats,
     ];
 
     pub fn label(self, strings: &Strings) -> &'static str {
@@ -219,6 +221,7 @@ impl PaletteView {
             Self::Downloads => strings.downloads,
             Self::Trashbin => strings.trashbin,
             Self::Settings => strings.settings,
+            Self::Stats => strings.stats,
         }
     }
 
@@ -229,6 +232,7 @@ impl PaletteView {
             Self::Downloads => "downloads offline saved",
             Self::Trashbin => "trash bin deleted removed",
             Self::Settings => "settings preferences options config",
+            Self::Stats => "statistics stats listening plays history charts",
         }
     }
 
@@ -238,6 +242,7 @@ impl PaletteView {
             Self::Downloads => Message::NavigateTo(pane, ViewData::new_downloads(Vec::new())),
             Self::Trashbin => Message::NavigateTo(pane, ViewData::new_trashbin()),
             Self::Settings => Message::NavigateTo(pane, ViewData::new_settings()),
+            Self::Stats => Message::NavigateTo(pane, ViewData::new_stats()),
         }
     }
 }

@@ -17,11 +17,17 @@ lives:
 | Directory | Files |
 |---|---|
 | config | `config.json`, `custom_providers.json` |
-| data | `playlists.json`, `library.json`, `downloads.json`, `trashbin.json`, `search_history.json`, `palette.json`, `server_playlists.json`, `s3_playlists.json` |
+| data | `playlists.json`, `library.json`, `downloads.json`, `trashbin.json`, `search_history.json`, `palette.json`, `server_playlists.json`, `s3_playlists.json`, `listening_history.json` |
 | cache | `session.json`, `home_cache.json`, `lyrics_cache.json`, streamed audio, thumbnails |
 
 Settings and data are rewritten as the app runs, so JSON must not be hand-edited
 while it is open.
+
+`ListeningHistory` stores one compact snapshot per play session (identity keys,
+title/artists/album/genres, provider, start/end time, audible seconds and how the
+play ended). It grows without trimming; writes are throttled from the tick and
+forced on close or clear. No stream URLs, thumbnails, provider maps or credentials
+are copied into it.
 
 ## `Track`
 

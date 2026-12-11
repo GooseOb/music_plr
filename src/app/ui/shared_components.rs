@@ -402,7 +402,7 @@ pub fn text_input_row<'a>(
     label: &'a str,
     value: &str,
     placeholder: &'a str,
-    on_input: fn(String) -> Message,
+    on_input: impl Fn(String) -> Message + 'a,
 ) -> Element<'a, Message, AppTheme> {
     labeled(
         dir,

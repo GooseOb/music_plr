@@ -20,6 +20,7 @@ use crate::{
         update::operation::{CaptureContextMenu, CaptureSearchHistoryRows, ContextMenuGeometry},
         PendingAdd,
     },
+    data::listening_history::PlayEndReason,
     deps::DepKind,
     providers::ProviderId,
     types::QueueTab,
@@ -133,6 +134,7 @@ impl crate::app::MusicPlayer {
                 Task::none()
             }
             Message::WindowClose => {
+                self.finish_and_flush_stats(PlayEndReason::AppClosed);
                 self.flush_session();
                 Task::none()
             }
@@ -598,7 +600,9 @@ impl crate::app::MusicPlayer {
             Message::SwitchQueueTab(tab) => self.switch_queue_tab(tab),
             Message::NavigateTo(pane, data) => {
                 self.pane_mut(pane).lyrics = None;
-                self.handle_navigate_to(pane, data)
+                let task = self.handle_navigate_to(pane, data);
+                self.refresh_stats_snapshot(pane);
+                task
             }
             Message::NavigateBack(pane) => {
                 if self.pane(pane).lyrics.is_some() {
@@ -626,6 +630,7 @@ impl crate::app::MusicPlayer {
                 self.handle_settings_reset_defaults();
                 Task::none()
             }
+            Message::StatsAction(pane, action) => self.handle_stats_action(pane, action),
             Message::CustomProviderAdd => {
                 self.handle_custom_provider_add();
                 Task::none()
