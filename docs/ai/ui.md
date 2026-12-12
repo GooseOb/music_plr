@@ -209,11 +209,9 @@ in the view.
 - `FuzzyQuery::score` ranks matches by exact/prefix/substring/word-boundary hits
   and gaps; `Palette::rows` sorts within each fixed group by that score.
 - The empty-query home shows a `Recent` group of the last commands run, deduped
-  from the full Commands group. Past queries and command tokens live in
-  `PaletteState` (newest first), held on `MusicPlayer` and saved on change; the
-  query cap follows `max_search_history_stored`. Up at the first row and Down at
-  the last row walk that history. Set queries are not saved, so values typed
-  into a field stay out of it.
+  from the full Commands group. Command tokens live in `PaletteState` (newest
+  first), held on `MusicPlayer` and saved on change. Queries are not saved:
+  arrow keys always wrap the selection, so a key press never rewrites the input.
 - A leading `=` opens `PaletteSurface::Set`, backed by the registry in
   `app/set_field.rs` — one entry per `SettingsChange` plus volume and seek-to,
   each with its own token. With no field committed the rows are fields;

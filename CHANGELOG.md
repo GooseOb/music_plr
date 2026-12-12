@@ -10,6 +10,12 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-12
+
+### Removed
+
+- Palette query history: ArrowUp no longer recalls the previous query.
+
 ## [1.8.0] - 2026-12-11
 
 ### Added
@@ -312,7 +318,8 @@ Plain lyrics are now displayed correctly when synced lyrics are not available.
 - Clearing non-main list selection on navigation.
 - Selection ordering; Ctrl+C / Ctrl+V now respect the hovered list.
 
-[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/GooseOb/music_plr/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/GooseOb/music_plr/compare/v1.7.4...v1.8.0
 [1.7.4]: https://github.com/GooseOb/music_plr/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/GooseOb/music_plr/compare/v1.7.2...v1.7.3

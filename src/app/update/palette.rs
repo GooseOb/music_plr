@@ -27,7 +27,6 @@ impl MusicPlayer {
     }
 
     fn open_palette_mode(&mut self, mode: PaletteMode) -> Task<Message> {
-        let history = self.palette_state.queries().to_vec();
         let recent = self
             .palette_state
             .commands()
@@ -38,7 +37,6 @@ impl MusicPlayer {
         self.dialog = Some(Dialog::Palette(Palette {
             mode,
             recent,
-            history,
             ..Default::default()
         }));
         self.enter_palette_state(PaletteSurface::Search, PaletteFilter::All, String::new())
@@ -83,39 +81,6 @@ impl MusicPlayer {
             return Task::none();
         }
         self.drag.claim_keyboard_hover();
-        let mut recalled = false;
-        if let Some(Dialog::Palette(palette)) = &mut self.dialog {
-            if palette.surface == PaletteSurface::Search && palette.filter == PaletteFilter::All {
-                let next_pos = if dir < 0
-                    && palette.selected == 0
-                    && palette.history_pos < palette.history.len()
-                {
-                    Some(palette.history_pos + 1)
-                } else if dir > 0 && palette.selected + 1 == len && palette.history_pos > 0 {
-                    Some(palette.history_pos - 1)
-                } else {
-                    None
-                };
-                if let Some(pos) = next_pos {
-                    let query = if pos == 0 {
-                        String::new()
-                    } else {
-                        palette.history[pos - 1].clone()
-                    };
-                    let (surface, filter) =
-                        parse_query(&query, &palette.surface, palette.filter, &palette.mode);
-                    palette.query = query;
-                    palette.surface = surface;
-                    palette.filter = filter;
-                    palette.history_pos = pos;
-                    palette.selected = 0;
-                    recalled = true;
-                }
-            }
-        }
-        if recalled {
-            return self.scroll_palette_to_selected();
-        }
         if let Some(Dialog::Palette(palette)) = &mut self.dialog {
             palette.selected = ((palette.selected.cast_signed() + dir)
                 .rem_euclid(len.cast_signed()))
@@ -152,7 +117,6 @@ impl MusicPlayer {
             palette.surface = surface;
             palette.filter = filter;
             palette.selected = 0;
-            palette.history_pos = 0;
         }
         Task::batch([self.scroll_palette_to_selected(), refocus])
     }
@@ -300,18 +264,6 @@ impl MusicPlayer {
         self.run_palette_row(selected, play)
     }
 
-    fn remember_palette_query(&mut self) {
-        let Some(Dialog::Palette(palette)) = &self.dialog else {
-            return;
-        };
-        if palette.surface == PaletteSurface::Search && !palette.effective_query().trim().is_empty()
-        {
-            let query = palette.query.clone();
-            let max = self.config.max_search_history_stored;
-            self.palette_state.push_query(query, max);
-        }
-    }
-
     /// Run row `index`: commands and views close the palette and re-enter the
     /// update loop with the message that does the work, playlists and saved
     /// cards go through the navigation paths that already exist.
@@ -328,7 +280,6 @@ impl MusicPlayer {
         if let PaletteMode::AddToPlaylist(add) = mode {
             match item {
                 PaletteItem::Playlist(playlist) => {
-                    self.remember_palette_query();
                     self.dialog = None;
                     self.handle_add_to_playlist(add.pane, playlist, &add.indices);
                 }
@@ -338,7 +289,6 @@ impl MusicPlayer {
                         .get(index)
                         .map(|(_, entry)| entry.target())
                     {
-                        self.remember_palette_query();
                         self.dialog = None;
                         let tracks = self.get_tracks_at(&add.indices, add.pane);
                         return self.add_tracks_to_server_playlist(entry, tracks);
@@ -351,7 +301,6 @@ impl MusicPlayer {
 
         match item {
             PaletteItem::Playlist(playlist) => {
-                self.remember_palette_query();
                 self.dialog = None;
                 if play {
                     self.handle_open_and_play_playlist(playlist)
@@ -367,7 +316,6 @@ impl MusicPlayer {
                 else {
                     return Task::none();
                 };
-                self.remember_palette_query();
                 self.dialog = None;
                 let pane = self.session.focused;
                 self.open_server_playlist(pane, target, &name, play)
@@ -376,7 +324,6 @@ impl MusicPlayer {
                 let Some(item) = self.library.items.get(index).cloned() else {
                     return Task::none();
                 };
-                self.remember_palette_query();
                 self.dialog = None;
                 let pane = self.session.focused;
                 let target = ViewKind::from(item.as_ref());
@@ -391,7 +338,6 @@ impl MusicPlayer {
             }
             PaletteItem::SetFree(id) => self.apply_set_value(id, &value),
             PaletteItem::Command(id) => {
-                self.remember_palette_query();
                 self.palette_state
                     .push_command(id.token().to_string(), PaletteState::MAX_COMMANDS);
                 self.dialog = None;
@@ -401,7 +347,6 @@ impl MusicPlayer {
                 let Some(message) = item.message(self) else {
                     return Task::none();
                 };
-                self.remember_palette_query();
                 self.dialog = None;
                 Task::done(message)
             }
@@ -571,55 +516,20 @@ mod tests {
     }
 
     #[test]
-    fn up_at_the_top_recalls_palette_queries() {
+    fn arrows_wrap_the_selection_without_touching_the_query() {
         let mut p = player();
-        let _ = p.open_palette();
-        if let Some(Dialog::Palette(palette)) = &mut p.dialog {
-            palette.history = vec!["chill".into(), "focus".into()];
-        }
-        let _ = p.step_palette(-1);
-        let palette = dialog_palette(&p);
-        assert_eq!(palette.query, "chill");
-        assert_eq!(palette.history_pos, 1);
-        let _ = p.step_palette(-1);
-        let palette = dialog_palette(&p);
-        assert_eq!(palette.query, "focus");
-        assert_eq!(palette.history_pos, 2);
-        let _ = p.move_palette_to(false);
-        let _ = p.step_palette(1);
-        let palette = dialog_palette(&p);
-        assert_eq!(palette.query, "chill");
-        assert_eq!(palette.history_pos, 1);
-        let _ = p.move_palette_to(false);
-        let _ = p.step_palette(1);
-        let palette = dialog_palette(&p);
-        assert_eq!(palette.query, "");
-        assert_eq!(palette.history_pos, 0);
-    }
+        let _ = p.open_playlist_picker();
+        let len = p.palette_rows().len();
+        assert!(len > 1);
+        assert_eq!(selected(&p), 0);
 
-    #[test]
-    fn palette_queries_follow_the_configured_history_cap() {
-        let mut p = player();
-        p.config.max_search_history_stored = 1;
-        for query in ["chil", "focus"] {
-            let _ = p.open_palette();
-            let _ = p.palette_input(query.into());
-            let _ = p.confirm_palette(false);
-        }
-        assert_eq!(p.palette_state.queries(), &["focus"]);
-    }
-
-    #[test]
-    fn typing_resets_history_recall_to_the_newest_query() {
-        let mut p = player();
-        let _ = p.open_palette();
-        if let Some(Dialog::Palette(palette)) = &mut p.dialog {
-            palette.history = vec!["chill".into()];
-            palette.history_pos = 1;
-        }
-        let _ = p.palette_input("focus".into());
         let _ = p.step_palette(-1);
-        assert_eq!(dialog_palette(&p).query, "chill");
+        assert_eq!(selected(&p), len - 1);
+        assert_eq!(dialog_palette(&p).query, "");
+
+        let _ = p.step_palette(1);
+        assert_eq!(selected(&p), 0);
+        assert_eq!(dialog_palette(&p).query, "");
     }
 
     #[test]

@@ -171,7 +171,7 @@ pub struct MusicPlayer {
     pub lyrics_requests: std::collections::HashSet<(String, crate::lyrics::LyricsProvider)>,
 
     pub search_history: SearchHistory,
-    /// Palette query and command history, kept in memory and saved on change.
+    /// Palette's recently run commands, kept in memory and saved on change.
     pub palette_state: PaletteState,
     pub stream_cache: StreamCache,
     pub pending_cache_id: Option<PendingCache>,

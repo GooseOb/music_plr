@@ -162,8 +162,6 @@ pub struct Palette {
     pub surface: PaletteSurface,
     pub filter: PaletteFilter,
     pub recent: Vec<CommandId>,
-    pub history: Vec<String>,
-    pub history_pos: usize,
     /// Height of the list's viewport, reported by the scrollable. `None` until
     /// the list overflows and the scrollable has laid out, which is exactly
     /// when scrolling is needed.
