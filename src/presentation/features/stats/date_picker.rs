@@ -11,11 +11,10 @@ use crate::presentation::{
         pane::PaneId, DateInputAction, DatePickerOpen, DatePickerView, DateRange, DateSide,
         Message, MusicPlayer, StatsAction,
     },
-    theme,
-    theme::AppTheme,
+    theme::{self, AppTheme},
     ui::{
         ids::date_picker_button_id,
-        overlay::pos_absolute,
+        overlay::{pos_absolute, view_overlay},
         styles::{
             bg_popup, button_style_scope, fg_accent, icon_style_fg, icon_style_playbar_button,
         },
@@ -224,12 +223,9 @@ pub(crate) fn view_date_picker_overlay(
         anchor.y + anchor.height + theme::SPACING_2XS
     };
 
-    opaque(
-        MouseArea::new(pos_absolute(
-            opaque(date_picker(strings, open.view, selected, range, on_action)),
-            x,
-            y,
-        ))
-        .on_press(dismiss),
+    view_overlay(
+        date_picker(strings, open.view, selected, range, on_action),
+        (x, y),
+        dismiss,
     )
 }

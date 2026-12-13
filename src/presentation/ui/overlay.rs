@@ -54,6 +54,18 @@ pub fn pos_absolute(
     ]
 }
 
+pub fn view_overlay(
+    element: Element<'_, Message, AppTheme>,
+    (x, y): (impl Into<Length>, impl Into<Length>),
+    on_press_outside: Message,
+) -> Element<'_, Message, AppTheme> {
+    let overlay = pos_absolute(opaque(element), x, y)
+        .width(Length::Fill)
+        .height(Length::Fill);
+
+    opaque(MouseArea::new(overlay).on_press(on_press_outside))
+}
+
 pub(super) fn view_notification(
     toast: &crate::presentation::model::Toast,
 ) -> Element<'_, Message, AppTheme> {

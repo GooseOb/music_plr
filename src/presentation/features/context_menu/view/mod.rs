@@ -7,7 +7,7 @@ pub(crate) use card::view_card_menu;
 pub(crate) use context::view_context_menu;
 use iced::{
     alignment,
-    widget::{opaque, text, Column, Container, MouseArea},
+    widget::{text, Column, Container, MouseArea},
     Element, Length,
 };
 
@@ -18,11 +18,10 @@ use crate::presentation::{
         interaction::{ContextMenuFocus, MenuAnchor},
         Message, MusicPlayer,
     },
-    theme,
-    theme::AppTheme,
+    theme::{self, AppTheme},
     ui::{
         ids::{CONTEXT_MENU_PANEL_ID, CONTEXT_MENU_ROW_ID},
-        overlay::pos_absolute,
+        overlay::view_overlay,
         styles::{bg_popup, context_menu_item_style, icon_style_fg_muted, icon_style_fg_secondary},
     },
 };
@@ -81,13 +80,13 @@ pub(super) fn anchored_menu<'a>(
     anchor: &MenuAnchor,
     panels: Element<'a, Message, AppTheme>,
 ) -> Element<'a, Message, AppTheme> {
-    let (pos_x, pos_y) = anchor.position;
-    let panels = MouseArea::new(panels).on_exit(Message::ContextMenuHover(None));
-    let overlay = pos_absolute(opaque(panels), pos_x.max(0.0), pos_y)
-        .width(Length::Fill)
-        .height(Length::Fill);
-
-    opaque(MouseArea::new(overlay).on_press(Message::CloseContextMenu))
+    view_overlay(
+        MouseArea::new(panels)
+            .on_exit(Message::ContextMenuHover(None))
+            .into(),
+        anchor.position,
+        Message::CloseContextMenu,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
