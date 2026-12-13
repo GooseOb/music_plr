@@ -2,7 +2,9 @@
 
 Read this when adding a module, changing where state lives, or wiring a new
 background result. UI-level interaction (menus, drag, palette, scroll) is in
-[ui.md](ui.md); provider backends in [providers.md](providers.md).
+[ui.md](ui.md); provider backends in [providers.md](providers.md); the layered
+structure and feature slices in [layers.md](layers.md), whose import rules are
+enforced by `scripts/check-layers.sh` (run by `scripts/verify.sh`).
 
 ## Module map
 
@@ -10,59 +12,64 @@ background result. UI-level interaction (menus, drag, palette, scroll) is in
 src/
 ├── main.rs                 # thin binary: logging setup + iced::application
 ├── lib.rs                  # library root: public modules + APP_NAME
-├── app.rs                  # module index: re-exports the model
-├── app/model/              # state and value types (re-exported as crate::app::*)
+├── domain/                 # pure model: catalog, library, listening, playback, playlists
+├── application/            # layer root: ports.rs, settings.rs, language.rs, limits.rs
+├── infrastructure/         # layer root: adapters for providers, audio, stores, OS
+├── presentation/           # layer root: iced views, panes, theme, locales
+├── presentation/model/     # state and value types (re-exported at the crate root)
 │   ├── state.rs            # MusicPlayer (all state) + new()/Default + pane/view accessors
+│   ├── session.rs          # SessionState: panes, split tree, queue, settings; JsonStore impl
 │   ├── pane.rs             # Pane + SplitNode + virtual pane ids
 │   ├── view_data.rs        # ViewData / ViewKind (per-view state)
 │   ├── message/            # index + backend.rs (BackendResult) + ui.rs (Message)
 │   └── dialog, interaction, palette, command, shortcut, home, edit_track, import,
 │       custom_provider, translate_dialog, dependency_dialog, lyrics_state, stats,
 │       date, set_field — one file per type or form
-├── app/ui/                 # pure view: mod, styles, direction, content, home, artist, lyrics,
-│                           #   playlist, playbar, progress_bar, queue, search, settings, sidebar,
-│                           #   stats, stats_chart (canvas bars), shared_components, spinner, split,
-│                           #   track_list, track_list_search, right_click (RightClickArea)
-├── app/ui/overlays/        # mod (dispatch + shared chrome) + edit, menus, palette, playlist,
-│                           #   import, translate, deps — one file per dialog
-├── app/update/             # per-domain handlers: artist, dispatch, drag, edit_track, home, input,
-│                           #   navigation, operation, palette, playback, search, selection, session,
-│                           #   settings, stats, tick, translate, plus dependencies.rs (dep installs),
-│                           #   media.rs (media controls), results.rs (backend results),
-│                           #   subscriptions.rs, thumbnails.rs and updates/ (self-update)
-│                           #   actions/{mod,lyrics,context_menu,tests}, playlists/{mod,crud,
-│                           #   selection,import,tests}, server_playlists/{mod,writes,dialogs,
-│                           #   results,tests}; dispatch.rs holds update()
-├── audio/                  # mod (AudioPlayer: rodio + yt-dlp process), growing, decoder,
-│                           #   symphonia_source, normalization — see audio.md
-├── data/                   # JsonStore trait + one store per file: cache, config, custom_providers,
+├── presentation/ui/        # shared view vocabulary and root composition: mod (root view),
+│                           #   ids (widget ids + scroll keys), scroll, styles, direction,
+│                           #   overlay (dialog dispatch + shared chrome)
+│   └── widgets/            # track list, track page, cards, buttons, inputs, feedback, rows,
+│                           #   progress bar, spinner, right-click area, PRIMARY selection
+├── presentation/features/  # feature slices: handlers, views and tests per feature
+│   ├── session/            # session handlers + view/ (split tree, pane content, sidebar)
+│   ├── playback/           # playback handlers + view/ (playbar, queue)
+│   ├── home, artist, lyrics, search, settings, stats, palette, context_menu,
+│   │                       #   edit_track, dependencies, translate: handler + view.rs
+│   ├── playlists/          # crud, import, selection, view/, tests
+│   ├── server_playlists/   # index, writes, dialogs, results, view/, tests
+│   └── updates/            # self-update
+├── presentation/update/    # dispatch core shared by every feature: dispatch.rs (update()),
+│                           #   results.rs (backend results), subscriptions.rs (tick + raw
+│                           #   events), tick.rs (1Hz heartbeat) and the shared vocabulary
+│                           #   re-exported for the feature slices
+├── infrastructure/audio/   # AudioPlayer + PlayerState: rodio + yt-dlp process, growing,
+│                           #   decoder, symphonia_source, normalization, probe — see audio.md
+├── infrastructure/data/    # one store per file: cache, config, custom_providers,
 │                           #   downloads, home_cache, library, listening_history, lyrics_cache,
-│                           #   playlists, s3_playlists, search_history, server_playlists, session, thumbnails,
+│                           #   playlists, s3_playlists, search_history, server_playlists, thumbnails,
 │                           #   trashbin — see data.md
-├── providers/              # mod.rs (index + re-exports), types.rs (ProviderId, capabilities,
-│                           #   SearchScope/SearchTab, CardData, ProviderTrack), dispatch.rs
-│                           #   (search/browse/radio/resolve/download), process.rs (child processes
-│                           #   + shared runtime), registry.rs (disabled/provider lists), plus
+├── infrastructure/providers/ # index + re-exports, types.rs (capabilities, SearchTab, CardData),
+│                           #   dispatch.rs (search/browse/radio/resolve/download), process.rs
+│                           #   (child processes + shared runtime), registry.rs (policy install),
 │                           #   home.rs, artist_page.rs, error.rs, ytdlp.rs and backends/{audius,
 │                           #   bandcamp, jellyfin, lastfm, musicbrainz, s3, soundcloud, subsonic,
 │                           #   youtube/{mod,raw,innertube}}
-├── support/                # deps (yt-dlp install), net (HTTP agents), media_controls,
-│                           #   icons, load_state — re-exported at the crate root
-├── lyrics/                 # LyricsProvider + types (mod.rs), lrc, lrclib, lyrics_ovh, genius,
+├── infrastructure/support/ # deps (yt-dlp install), net (HTTP agents), media_controls,
+│                           #   load_state
+├── infrastructure/lyrics/  # LyricsProvider + types, lrc, lrclib, lyrics_ovh, genius,
 │                           #   netease, matcher, http — see lyrics.md
-├── i18n/                   # Strings + one module per locale — see i18n.md
-├── theme/                  # AppTheme+Palette (mod.rs), layout constants (layout.rs), Catalog impls
-├── types/                  # index + track.rs (Track, genres) + queue.rs (PlayQueue) + tests
-├── translate.rs            # AI translation via OpenAI-compatible chat completions
-└── util/                   # index + text.rs, fuzzy.rs, collection.rs, audio.rs + tests
+├── presentation/i18n/      # Strings + one module per locale — see i18n.md
+├── presentation/theme/     # AppTheme+Palette (mod.rs), layout constants (layout.rs), Catalog impls
+├── infrastructure/translate.rs # AI translation via OpenAI-compatible chat completions
+└── util/                   # index + text.rs, fuzzy.rs, collection.rs + tests (pure)
 ```
 
 ## State model
 
-- `MusicPlayer` (`app/state.rs`) is the single source of truth; `view()` is pure
+- `MusicPlayer` (`presentation/model/state.rs`) is the single source of truth; `view()` is pure
   over `&MusicPlayer`. No `Rc<RefCell<Backend>>`, no sync methods. `MusicPlayer`
   is not `Clone` (channels).
-- `MusicPlayer.session: SessionState` (`data/session.rs`) is the *live* persisted
+- `MusicPlayer.session: SessionState` (`presentation/model/session.rs`) is the *live* persisted
   session, not a save-time copy: `panes: HashMap<PaneId, Pane>`, `root: SplitNode`,
   `focused: PaneId`, queue, `show_queue`, volume, repeat, `library_expanded`,
   `now_playing_from`. `flush_session` therefore only has to save it. The pane map
@@ -75,7 +82,7 @@ src/
   `dep_ops`, `translation_requests`, `server_playlist_writes`,
   `pending_server_renames`, the in-flight listening event and the throttled
   history writes.
-- `Pane` (`app/pane.rs`) owns `nav_history: Vec<Arc<ViewData>>` (capped at 20;
+- `Pane` (`presentation/model/pane.rs`) owns `nav_history: Vec<Arc<ViewData>>` (capped at 20;
   shared so Back/Forward and the now-playing snapshot are refcount moves),
   `nav_history_pos`, search-bar state and `lyrics: Option<LyricsState>`.
   In-place updates go through `view_data_mut()`/`history_entry_mut()`, which
@@ -84,7 +91,7 @@ src/
   (4); `SplitDir::Horizontal` is side-by-side. Splitting forks the pane (lyrics
   included, dropdowns reset). `session.focused` receives sidebar clicks, pane
   hover and keyboard nav.
-- **Virtual panes** (`app/pane.rs`): `QUEUE_PANE_ID` / `RECENT_PANE_ID` /
+- **Virtual panes** (`presentation/model/pane.rs`): `QUEUE_PANE_ID` / `RECENT_PANE_ID` /
   `MANUAL_SEARCH_PANE_ID` (`u64::MAX` / `MAX-1` / `MAX-2`, never in `panes`)
   address the queue, recently-played and Edit-popup-manual-search lists, so every
   list is just a `PaneId` — no separate list tag. Helpers: `pane_first_index()`
@@ -113,7 +120,7 @@ tab)` syncs in place (track tabs extend their list, card tabs extend theirs via
 `SEARCH_PAGE_SIZE` rows, and on card tabs whose provider can't offset
 (`ProviderId::pages_cards`).
 
-`BackendResult` (`app/message/backend.rs`) is the enum itself; the groups are:
+`BackendResult` (`presentation/model/message/backend.rs`) is the enum itself; the groups are:
 
 - search/browse/radio payloads and their errors (`provider` is carried so the
   failure toast can name the backend);
@@ -160,9 +167,9 @@ after the window opens).
   (3min, non-2xx returned as `Ok`). It also owns the `User-Agent`, the throttled
   body reader and SHA-256, so providers, lyrics, thumbnails and both installers
   verify and identify themselves the same way.
-- `app/dependency_dialog.rs` is the startup "missing dependencies" dialog
+- `presentation/model/dependency_dialog.rs` is the startup "missing dependencies" dialog
   (`Dialog::Dependencies`); the same install/delete actions live in Settings.
-- `app/update/updates/` checks crates.io for the latest 1.x release, downloads the
+- `presentation/features/updates/` checks crates.io for the latest 1.x release, downloads the
   matching GitHub asset, verifies the published SHA-256, stages it, and spawns the
   detached `updater.sh`/`updater.bat` that swaps the binary after exit. Package-
   manager installs are skipped. Status is `UpdateStatus`, surfaced by Settings and

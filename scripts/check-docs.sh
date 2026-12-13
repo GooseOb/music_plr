@@ -2,7 +2,8 @@
 # Enforce the documentation budgets and keep the AI docs honest:
 #   1. AGENTS.md and every docs/ai/*.md stay within their size budget.
 #   2. Every backticked identifier in the docs still exists somewhere in src/.
-#   3. The doc map in AGENTS.md and the files in docs/ai/ agree.
+#   3. Every backticked source path in the docs still resolves under src/.
+#   4. The doc map in AGENTS.md and the files in docs/ai/ agree.
 #
 # Runs without a Rust toolchain, so it can be a fast CI job of its own.
 set -euo pipefail
@@ -12,6 +13,7 @@ cd "$(dirname "$0")/.."
 ROOT_BUDGET=$((8 * 1024))
 PAGE_BUDGET=$((24 * 1024))
 ALLOWLIST="scripts/docs-identifiers.allow"
+PATH_ALLOWLIST="scripts/docs-paths.allow"
 DOC_DIR="docs/ai"
 
 fail=0
@@ -68,7 +70,8 @@ fi
 echo "== identifiers =="
 words=$(mktemp)
 candidates=$(mktemp)
-trap 'rm -f "$words" "$candidates"' EXIT
+paths=$(mktemp)
+trap 'rm -f "$words" "$candidates" "$paths"' EXIT
 
 grep -rhoE '[A-Za-z_][A-Za-z0-9_]*' src --include='*.rs' | sort -u >"$words"
 
@@ -88,6 +91,36 @@ if [ -n "$missing" ]; then
 	fail=1
 else
 	echo "  ok   $(wc -l <"$candidates") identifiers resolve"
+fi
+
+echo "== source paths =="
+grep -hoE '`[^`]+`' AGENTS.md "$DOC_DIR"/*.md |
+	sed -e 's/^`//' -e 's/`$//' |
+	grep -E '^[A-Za-z0-9_.*/-]+$' |
+	grep '/' |
+	sort -u >"$paths"
+
+path_fail=0
+while IFS= read -r token; do
+	[ -z "$token" ] && continue
+	if grep -qxF -- "$token" "$PATH_ALLOWLIST"; then
+		continue
+	fi
+	case "$token" in
+		src/*|docs/*|scripts/*|.githooks/*) path=$token ;;
+		app/*|data/*|providers/*|audio/*|lyrics/*|i18n/*|theme/*|support/*|types/*|util/*|domain/*|application/*|infrastructure/*|presentation/*) path=src/$token ;;
+		*) continue ;;
+	esac
+	if [ -e "$path" ] || compgen -G "$path" >/dev/null || { [ "${path%/}" != "$path" ] && [ -d "${path%/}" ]; }; then
+		continue
+	fi
+	echo "  FAIL '$token' points to a missing path ($path)"
+	path_fail=1
+done <"$paths"
+if [ "$path_fail" -eq 0 ]; then
+	echo "  ok   $(wc -l <"$paths") source paths resolve"
+else
+	fail=1
 fi
 
 if [ "$fail" -ne 0 ]; then

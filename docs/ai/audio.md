@@ -2,7 +2,7 @@
 
 Read this when touching playback, seeking, stream caching or normalization.
 
-`AudioPlayer` (`audio/mod.rs`) owns a dedicated output thread driven by an mpsc
+`AudioPlayer` (`infrastructure/audio/mod.rs`) owns a dedicated output thread driven by an mpsc
 command channel; decoding is fully native via symphonia.
 
 - **Stream + cache**: `yt-dlp -f bestaudio[ext=m4a]/bestaudio/best[ext=mp4]/best
@@ -16,7 +16,7 @@ command channel; decoding is fully native via symphonia.
   completes — so symphonia probes/demuxes sequentially while live, and in-place
   seeks work on replay. The reader blocks at EOF while `writer_alive`, so playback
   starts within a few KB.
-- **HE-AAC**: `audio/decoder.rs` retries HE-AAC as LC-core-only because symphonia
+- **HE-AAC**: `infrastructure/audio/decoder.rs` retries HE-AAC as LC-core-only because symphonia
   0.6 rejects SBR outright; this keeps the muxed MP4 fallbacks playable.
 - **Volume normalization** (optional, `config.volume_normalization`): a per-track
   RMS/peak gain from `compute_normalization_gain`, applied per sample inside

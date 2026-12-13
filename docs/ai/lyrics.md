@@ -5,7 +5,7 @@ the AI-translate flow.
 
 ## Providers
 
-`lyrics/mod.rs` defines `LyricsProvider` (`LrcLib` default, `LrcMux`, `LyricsOvh`,
+`infrastructure/lyrics/mod.rs` defines `LyricsProvider` (`LrcLib` default, `LrcMux`, `LyricsOvh`,
 `Genius`, `NetEase`, plus `Custom` as the tag for user-authored entries) and the
 `Lyrics`/`LyricLine` types. `lrc.rs` parses timestamps, `matcher.rs` scores
 title/artist candidates, `http.rs` wraps the shared `net` agents with a
@@ -27,7 +27,7 @@ editable and deletable from the lyrics view and appear after the provider tabs.
 
 ## Cache and requests
 
-`data/lyrics_cache.rs` persists fetched and user-authored lyrics keyed by track.
+`infrastructure/data/lyrics_cache.rs` persists fetched and user-authored lyrics keyed by track.
 The view paints the cache immediately and fetches in the background; one in-flight
 request per track+provider serves every waiting pane (`lyrics_requests`), and the
 tick is only a safety net. `LyricsFetched` and `LyricsTranslationFetched` carry the
@@ -46,7 +46,7 @@ reconciles the default and any open lyrics pane to an enabled one
 
 ## AI translation
 
-`translate.rs` calls an OpenAI-compatible chat-completions endpoint (hosted, or a
+`infrastructure/translate.rs` calls an OpenAI-compatible chat-completions endpoint (hosted, or a
 local Ollama) with BYOK settings from `config.json`:
 `translation_base_url`, `translation_api_key`, `translation_model`,
 `translation_language`, `translation_prompt`. The Settings picker can fetch the

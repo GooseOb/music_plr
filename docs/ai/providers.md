@@ -6,11 +6,11 @@ debugging a search/browse/radio/artist-page result. How results travel back is i
 
 ## Dispatch and capabilities
 
-`providers/types.rs` holds `ProviderId`, `ProviderCaps`, `SearchScope`,
-`SearchTab` and `CardData`; `providers/dispatch.rs` holds the free functions
+`infrastructure/providers/types.rs` re-exports the domain catalog types (`ProviderId`,
+`ProviderCaps`, `SearchScope`) next to `SearchTab` and `CardData`; `infrastructure/providers/dispatch.rs` holds the free functions
 (`search`, `search_more`, `browse`, `radio_song`, `radio_artist`, `download`,
-`stream_url`, thumbnail); `providers/mod.rs` re-exports them all, and each
-backend lives under `providers/backends/`. Capabilities are per provider, not
+`stream_url`, thumbnail); `infrastructure/providers/mod.rs` re-exports them all, and each
+backend lives under `infrastructure/providers/backends/`. Capabilities are per provider, not
 per call site: a provider that can't stream, search, page cards or open artist
 pages simply reports so, and the UI hides the affordance. `S3` is playlist-only.
 
@@ -96,7 +96,7 @@ falls back to a `yt-dlp --dump-json` search window.
   original stream; downloads transcode to MP3 via `stream.mp3?static=false`;
   token-bearing stream/artwork URLs carry both `ApiKey` and `api_key`. No yt-dlp,
   no browser pages.
-- S3: `providers/s3.rs` hand-signs SigV4 (`ListObjectsV2`, `GetObject`,
+- S3: `infrastructure/providers/backends/s3.rs` hand-signs SigV4 (`ListObjectsV2`, `GetObject`,
   `PutObject`, `DeleteObject`) over `ureq` + `sha2`, virtual-hosted or path-style,
   for app-native JSON playlists under bucket-root `playlists/`. No search,
   streaming, downloading, radio, artist pages, Home row or default-provider slot;
@@ -114,7 +114,7 @@ transcodes server-side; Bandcamp/Audius/Subsonic fetch the file directly).
 
 ## yt-dlp helpers
 
-`providers/ytdlp.rs` is the shared invocation layer: format selector, timeouts
+`infrastructure/providers/ytdlp.rs` is the shared invocation layer: format selector, timeouts
 (downloads get minutes, metadata calls don't), `--dump-json` search windows, and
 the player-client race (`PLAYER_CLIENTS`: ios/android/web/tv/mweb/web_embedded —
 web-family clients need a PO token on some networks, mobile/TV usually don't, so
@@ -136,7 +136,7 @@ failing streak instead of only showing the raw error.
 ## Artist page
 
 `ViewKind::Artist(ArtistEntry { id, name, source, page })` carries a serializable
-`ArtistPageState` (`providers/artist_page.rs`): known per-provider artist ids, the
+`ArtistPageState` (`infrastructure/providers/artist_page.rs`): known per-provider artist ids, the
 header, and `sections: [ArtistSection; 4]` indexed by `ArtistSectionKind` (each:
 selected provider + `LoadState<SectionContent>`). Section operations
 (`start_section_load`, `serve_cached_section`, `merge_kind`, `fail_section`,
@@ -163,7 +163,7 @@ header.
 
 ## Custom providers
 
-`app/custom_provider.rs` + `data/custom_providers.rs`. User-added servers are
+`presentation/model/custom_provider.rs` + `infrastructure/data/custom_providers.rs`. User-added servers are
 `ProviderId::Custom(CustomProviderKind, id)` (`Subsonic`, `Jellyfin` or `S3`) and
 live in a process-global registry because dispatch is free functions.
 `MusicPlayer.custom_providers` mirrors `custom_providers.json` (monotonic ids,
@@ -184,17 +184,17 @@ radio.
 
 ## Provider on/off
 
-`data/config.rs` `disabled_providers`, edited by the Settings checkboxes
-(`ui/settings.rs`). Every built-in remote provider and every custom one has a
+`infrastructure/data/config.rs` `disabled_providers`, edited by the Settings checkboxes
+(`presentation/features/settings/view/mod.rs`). Every built-in remote provider and every custom one has a
 checkbox. A switched-off provider is only hidden from the *offered* lists —
-`ProviderId::all`/`searchable`/`defaultable`/`header_providers` are snapshotted in
+`providers::all`/`searchable`/`defaultable`/`header_providers` are snapshotted in
 a process-global cache (`OFFERED_LISTS`) rebuilt by
 `providers::refresh_provider_lists`, which both `set_disabled_providers` and the
 custom-registry sync (`custom_providers::set_registry`) call, so the render path
 clones a ready list instead of re-deriving it per frame. The artist page's section
 pickers filter live instead (`ArtistSectionKind::providers(source)` drops
 switched-off providers but keeps `source`, the page's entry provider, so an open
-page still names it). `ProviderId::known` still enumerates everything (built-ins +
+page still names it). `providers::known` still enumerates everything (built-ins +
 `custom_servers()`) for cache/migration lookups.
 
 Capabilities are unchanged, so tracks that carry a disabled provider's identity

@@ -1,0 +1,2 @@
+# Backticked path-like tokens that are not repo paths.
+# Add an entry only when the token is prose, a URL fragment or a command flag.

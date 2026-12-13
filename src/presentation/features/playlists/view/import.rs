@@ -1,0 +1,196 @@
+//! The "Import playlist" popup: source format, its settings, then the file or
+//! folder to import.
+
+use iced::{
+    alignment,
+    widget::{text, text_input, Button},
+    Element,
+};
+
+use crate::presentation::{
+    icons,
+    model::{import::ImportPlaylistDialog, CsvPreset, ImportCsvField, ImportMethod, Message},
+    theme,
+    theme::AppTheme,
+    ui::{
+        overlay::view_dialog,
+        styles::{button_style_primary, fg_secondary, icon_style_fg_muted},
+        widgets::{dialog_button, scope_tab_row, selectable_input, text_button, text_input_row},
+    },
+};
+
+#[allow(clippy::too_many_lines)]
+pub(crate) fn view_import_playlist<'a>(
+    tr: &crate::presentation::i18n::Strings,
+    dialog: &'a ImportPlaylistDialog,
+) -> Element<'a, Message, AppTheme> {
+    let method_row = scope_tab_row(
+        tr.direction,
+        [
+            (
+                tr.import_method_native,
+                dialog.method == ImportMethod::Native,
+                Message::ImportMethodChanged(ImportMethod::Native),
+            ),
+            (
+                tr.import_method_filelist,
+                dialog.method == ImportMethod::FileList,
+                Message::ImportMethodChanged(ImportMethod::FileList),
+            ),
+            (
+                tr.import_method_csv,
+                dialog.method == ImportMethod::Csv,
+                Message::ImportMethodChanged(ImportMethod::Csv),
+            ),
+        ]
+        .into_iter(),
+    );
+
+    let content: Element<'_, Message, AppTheme> = match dialog.method {
+        ImportMethod::Native => text(tr.import_native_hint).style(fg_secondary()).into(),
+        ImportMethod::Csv => {
+            let preset_row = text(tr.import_csv_preset).into();
+            let preset_tabs = scope_tab_row(
+                tr.direction,
+                [
+                    (
+                        tr.import_csv_preset_default,
+                        dialog.csv_preset == CsvPreset::Default,
+                        Message::ImportCsvPresetChanged(CsvPreset::Default),
+                    ),
+                    (
+                        tr.import_csv_preset_exportify,
+                        dialog.csv_preset == CsvPreset::Exportify,
+                        Message::ImportCsvPresetChanged(CsvPreset::Exportify),
+                    ),
+                ]
+                .into_iter(),
+            );
+            let csv_children = [
+                tr.direction
+                    .row([preset_row, preset_tabs].into_iter())
+                    .spacing(theme::SPACING_SM)
+                    .align_y(alignment::Vertical::Center)
+                    .into(),
+                text_input_row(
+                    tr.direction,
+                    tr.import_csv_name_col,
+                    &dialog.csv_name_col,
+                    tr.import_csv_name_col,
+                    |v| Message::ImportCsvColChanged(ImportCsvField::Name, v),
+                ),
+                text_input_row(
+                    tr.direction,
+                    tr.import_csv_artist_col,
+                    &dialog.csv_artist_col,
+                    tr.import_csv_artist_col,
+                    |v| Message::ImportCsvColChanged(ImportCsvField::Artist, v),
+                ),
+                text_input_row(
+                    tr.direction,
+                    tr.import_csv_album_col,
+                    &dialog.csv_album_col,
+                    tr.import_csv_album_col,
+                    |v| Message::ImportCsvColChanged(ImportCsvField::Album, v),
+                ),
+            ]
+            .into_iter()
+            .chain((dialog.csv_preset == CsvPreset::Exportify).then(|| {
+                text(tr.import_csv_exportify_note)
+                    .style(fg_secondary())
+                    .into()
+            }));
+            tr.direction
+                .column(csv_children)
+                .spacing(theme::SPACING_SM)
+                .into()
+        }
+        ImportMethod::FileList => {
+            let pattern_rows = dialog.patterns.iter().enumerate().map(|(i, pat)| {
+                let input = selectable_input(
+                    pat,
+                    text_input(tr.import_pattern_lbl, pat)
+                        .on_input(move |v| Message::ImportPatternChanged(i, v))
+                        .align_x(tr.direction.align())
+                        .padding(theme::SPACING_SM),
+                );
+                let remove = Button::new(
+                    icons::icon(icons::DELETE_ICON, theme::ICON_SIZE_SM)
+                        .style(icon_style_fg_muted()),
+                )
+                .padding(theme::SPACING_XS)
+                .on_press(Message::ImportRemovePattern(i))
+                .into();
+                tr.direction
+                    .row([input, remove].into_iter())
+                    .spacing(theme::SPACING_SM)
+                    .align_y(alignment::Vertical::Center)
+                    .into()
+            });
+            let add = text_button(tr.import_add_pattern)
+                .on_press(Message::ImportAddPattern)
+                .into();
+            tr.direction
+                .column([
+                    tr.direction
+                        .column(pattern_rows)
+                        .spacing(theme::SPACING_XS)
+                        .into(),
+                    add,
+                ])
+                .spacing(theme::SPACING_SM)
+                .into()
+        }
+    };
+
+    let select_label = match dialog.method {
+        ImportMethod::FileList => tr.import_select_folder,
+        ImportMethod::Native | ImportMethod::Csv => tr.import_select_file,
+    };
+    let select_btn = dialog_button(select_label)
+        .style(button_style_primary())
+        .on_press_maybe(if dialog.can_select() {
+            Some(Message::ImportSelectFiles)
+        } else {
+            None
+        });
+    let cancel_btn = dialog_button(tr.cancel).on_press(Message::CloseDialog);
+
+    let children = [
+        text(tr.import_playlist).size(theme::TEXT_SIZE_LG).into(),
+        method_row,
+    ]
+    .into_iter()
+    .chain(
+        matches!(dialog.method, ImportMethod::Csv | ImportMethod::FileList).then(|| {
+            text_input_row(
+                tr.direction,
+                tr.import_playlist_name,
+                &dialog.playlist_name,
+                "",
+                Message::ImportPlaylistNameChanged,
+            )
+        }),
+    )
+    .chain([content])
+    .chain(dialog.conflict_pair().map(|(a, b)| {
+        text((tr.import_pattern_conflict)(&a, &b))
+            .style(fg_secondary())
+            .into()
+    }))
+    .chain([tr
+        .direction
+        .row([cancel_btn.into(), select_btn.into()].into_iter())
+        .spacing(theme::SPACING_SM)
+        .align_y(alignment::Vertical::Center)
+        .into()]);
+
+    let dialog_col = tr
+        .direction
+        .column(children)
+        .spacing(theme::SPACING_MD)
+        .padding(theme::SPACING_MD)
+        .width(theme::DIALOG_WIDTH_LG);
+
+    view_dialog(dialog_col.into(), Message::CloseDialog)
+}

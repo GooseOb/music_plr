@@ -8,3 +8,4 @@ cargo +nightly fmt
 cargo clippy
 cargo test
 scripts/check-docs.sh
+scripts/check-layers.sh

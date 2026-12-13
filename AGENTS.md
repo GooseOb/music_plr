@@ -13,7 +13,7 @@ musicbrainz_rs (see the doc map).
 ```sh
 cargo build && cargo run
 # rustfmt.toml uses unstable import options; plain `cargo fmt` silently ignores them
-scripts/verify.sh          # cargo +nightly fmt && cargo clippy && cargo test && docs check
+scripts/verify.sh          # cargo +nightly fmt && cargo clippy && cargo test && docs and layer checks
 scripts/install-hooks.sh   # once per clone: the same checks run on every commit
 ```
 
@@ -43,31 +43,34 @@ updates `Cargo.toml`/`Cargo.lock` and cuts the `CHANGELOG.md` release section fr
   defaults/aliases, migration branches, legacy structs) exist only for data or
   APIs that shipped in a release. A shape introduced in unreleased working-tree
   changes is changed directly.
-- **Single source of truth**: `MusicPlayer` (`app/state.rs`) holds all state;
-  `view()` is pure over `&MusicPlayer` — no `Rc<RefCell<Backend>>`, no sync
-  methods. It is not `Clone` (channels). The live session (panes, split tree,
+- **Single source of truth**: `MusicPlayer` (`presentation/model/state.rs`) holds
+  all state; `view()` is pure over `&MusicPlayer` — no `Rc<RefCell<Backend>>`, no
+  sync methods. It is not `Clone` (channels). The live session (panes, split tree,
   queue, volume, repeat, library expansion, now-playing snapshot) is
-  `MusicPlayer.session` (`data/session.rs`), so `flush_session` only persists it.
+  `MusicPlayer.session` (`presentation/model/session.rs`), so `flush_session`
+  only persists it.
 - **Async**: `mpsc` channels for cross-thread results, `Task`/`Subscription` for
   the tick and raw events, shared state through `&mut self`. Background work never
   touches `MusicPlayer`; it returns a `BackendResult` that is pushed in the moment
   it arrives. Nothing is delivered by polling.
-- **Persistence** goes through the `JsonStore` trait (`data/mod.rs`): implementors
-  declare `FILE` (and `LOCATION`) and may override `after_load()` for derived
-  in-memory state.
+- **Persistence** goes through the `JsonStore` trait
+  (`application/ports.rs`): implementors declare `FILE` (and `LOCATION`) and may
+  override `after_load()` for derived in-memory state. The infrastructure-side
+  `JsonFileStore` extension supplies the platform path and the file I/O.
 - **User-facing errors**: `notify()` / `notify_error()`, pluralized counts through
   `notify_tracks(verb, n, suffix)`.
-- **UI text** comes only from `Strings` (`src/i18n/`) — never a literal, never
+- **UI text** comes only from `Strings` (`presentation/i18n/`) — never a literal, never
   `ProviderId::name` (see the doc map).
 - **UI construction** uses iterators (`once`/`chain`, `dir.row`/`dir.column`),
   never a `Vec` of elements (see the doc map).
-- **Runnable actions** are added to `app/command.rs` (label fn, keywords, key
-  hint), never to the view; the palette and the keyboard handlers both read it.
+- **Runnable actions** are added to `presentation/model/command.rs` (label fn,
+  keywords, key hint), never to the view; the palette and the keyboard handlers
+  both read it.
 
 ## iced API notes
 
 - `bg_*()` / `button_style_*` → `impl Fn(&AppTheme) -> container::Style` (in
-  `ui/styles.rs`); slider styling via `AppTheme`'s `slider::Catalog`.
+  `presentation/ui/styles.rs`); slider styling via `AppTheme`'s `slider::Catalog`.
   `Vertical::Top` (not `::Start`); `rule::horizontal(height)` for dividers.
 - Icons: `include_bytes!` + `icon(data,color,size)` →
   `svg::Svg::new(svg::Handle::from_memory(data))`. `Text` uses `.center()`/
@@ -84,16 +87,17 @@ updates `Cargo.toml`/`Cargo.lock` and cuts the `CHANGELOG.md` release section fr
 
 | Area | Start at |
 |---|---|
-| state, panes, view dispatch | `app/model/state.rs`, `app/model/pane.rs`, `app/model/view_data.rs` |
-| messages and background results | `app/model/message/`, `app/update/dispatch.rs`, `app/update/results.rs` |
-| per-domain update handlers | `app/update/*` |
-| view | `app/ui/*`, overlays in `app/ui/overlays/*` |
-| stores and on-disk JSON | `data/*` |
-| provider backends | `providers/backends/*` |
-| playback | `audio/*` |
-| lyrics, translation | `lyrics/*`, `translate.rs` |
-| strings, locales, direction | `i18n/*`, `app/ui/direction.rs` |
-| theme, layout constants | `theme/*` |
+| state, panes, view dispatch | `presentation/model/state.rs`, `presentation/model/pane.rs`, `presentation/model/view_data.rs` |
+| messages and background results | `presentation/model/message/`, `presentation/update/dispatch.rs`, `presentation/update/results.rs` |
+| feature handlers | `presentation/features/*`; shared dispatch core in `presentation/update/*` |
+| view | `presentation/features/` (`view.rs`/`view/` per feature), shared widgets in `presentation/ui/widgets/`, dialogs dispatched from `presentation/ui/overlay.rs` |
+| stores and on-disk JSON | `infrastructure/data/*` |
+| provider backends | `infrastructure/providers/backends/*` |
+| playback | `infrastructure/audio/*` |
+| lyrics, translation | `infrastructure/lyrics/*`, `infrastructure/translate.rs` |
+| strings, locales, direction | `presentation/i18n/`, `presentation/ui/direction.rs` |
+| theme, layout constants | `presentation/theme/*` |
+| layers, ports, adapters | `domain/*`, `application/*`, `infrastructure/*`, `presentation/*`; layer rules enforced by `scripts/check-layers.sh` |
 
 ## Doc map
 
@@ -102,6 +106,8 @@ traps that aren't visible from the code.
 
 - `docs/ai/architecture.md` — module map, state model, data flow, media controls,
   runtime dependencies and self-update.
+- `docs/ai/layers.md` — layers and their contents, model contexts, ports, feature
+  slices, known knots, and the import rules enforced by the layer check.
 - `docs/ai/ui.md` — panes and lists, drag/drop, menus, scroll geometry, palette,
   Home, Edit Track, layout, RTL.
 - `docs/ai/providers.md` — dispatch and capabilities, every backend, artist pages,

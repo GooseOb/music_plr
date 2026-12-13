@@ -42,14 +42,6 @@ pub fn shuffle<T>(items: &mut [T], seed: u64) {
     }
 }
 
-/// Seed material for [`shuffle`]: the wall clock in nanoseconds, so each
-/// click draws a fresh order.
-pub fn random_seed() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_nanos() as u64)
-}
-
 /// `SplitMix64`: a tiny well-distributed generator, enough for shuffle order.
 struct SplitMix64(u64);
 

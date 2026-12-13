@@ -31,6 +31,9 @@ started=$(date +%s)
 echo "pre-commit: docs"
 scripts/check-docs.sh
 
+echo "pre-commit: layers"
+scripts/check-layers.sh
+
 if [ "$rust_changed" -eq 1 ]; then
 	if ! command -v cargo >/dev/null 2>&1; then
 		echo "pre-commit: cargo not found; install Rust or run with SKIP_CHECKS=1" >&2

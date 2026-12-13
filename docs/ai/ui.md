@@ -27,7 +27,7 @@ page or anything that measures geometry. State ownership is in
 
 ## `ViewKind` and page headers
 
-`ViewKind` (`app/view_data.rs`) is the per-view state:
+`ViewKind` (`presentation/model/view_data.rs`) is the per-view state:
 `Home`/`Search`/`SongRadio`/`ArtistRadio`/`Artist`/`Album`/`PlaylistView`/
 `Playlist`/`Downloads`/`Trashbin`/`Settings`/`Stats`. Variants hold data structs; callers
 destructure `kind` once and read child fields directly (no per-field accessor
@@ -68,14 +68,14 @@ restores the selected period.
 
 ## Lists are addressed by `PaneId`
 
-`TrackPos { index, pane }` (`app/interaction.rs`) travels as one value — an index
+`TrackPos { index, pane }` (`presentation/model/interaction.rs`) travels as one value — an index
 is only meaningful against its list. It is carried by row messages
 (`TrackRightClicked`, `PlayTrackAt`, `ContextMenuPlayTrack`), `DragState`'s
 `pressed` (`Pressed::Track`), `last_click`, `selection_anchor`, and the
 `get_track_at`/`toggle_selection` accessors. Navigation messages for virtual rows
 resolve `session.focused`. Pass `TrackPos`, never a loose `(usize, PaneId)`.
 
-Selection and list access (`app/update/selection.rs`) are keyed by pane alone:
+Selection and list access (`presentation/features/selection.rs`) are keyed by pane alone:
 `selection_in`, `toggle_selection`, `clear_selection`, `view_tracks_in`,
 `get_track_at`, `track_count_in`, plus per-list selection vectors for the queue
 and recently-played. Virtual ids hit those stores, `MANUAL_SEARCH_PANE_ID` the
@@ -141,7 +141,7 @@ Both menus share `MenuAnchor` (cursor anchor, window-edge flip, hover focus) and
 the `CaptureContextMenu` geometry; only the entry list differs.
 
 Card rows share one card between the row and the messages it emits:
-`data::library::Card` (`Arc<LibraryItem>`, so `Message` stays `Send`) is what
+`domain::library::Card` (`Arc<LibraryItem>`, so `Message` stays `Send`) is what
 `HoverTarget::Card`, `Pressed::Card`, `ToggleLibrarySave` and
 `LibraryStore::items` carry, so a row clones a handle instead of strings.
 `CardData`/`ArtistAlbumCard`/`RelatedArtistCard` store that `Card` as their
@@ -157,7 +157,7 @@ name.
 
 ## Scroll offsets and geometry
 
-`app/update/operation.rs` keeps one `ScrollTarget`
+`presentation/features/operation.rs` keeps one `ScrollTarget`
 (`Tracks`/`Cards`/`CardRow`/`Library`/`Sidebar`/`ServerPlaylists`) naming both
 directions of a scrollable: `CaptureBounds::slot()` classifies an id during the
 capture pass, `Message::Scrolled(ScrollTarget, Vector)` refreshes it live between
@@ -191,7 +191,7 @@ shelf it rides in, if any.
 
 ## Palette
 
-`app/palette.rs` + `app/command.rs`, `Dialog::Palette`. `F1` / `?` / `Ctrl+P`
+`presentation/model/palette.rs` + `presentation/model/command.rs`, `Dialog::Palette`. `F1` / `?` / `Ctrl+P`
 (or `Cmd+P`) opens the full surface; `Ctrl+K` opens the same overlay in
 `PaletteMode::Playlists`, and `PaletteMode::AddToPlaylist(PendingAdd)` is the
 context-menu add target. The full surface has fixed groups — Recent, Commands,
@@ -221,7 +221,7 @@ change. Opening, typing and keyboard stepping claim the hover
 selection to the row under a stationary cursor; a mouse enter reclaims it once the
 hover guard expires.
 
-Extend the action list in `app/command.rs` (label fn, keywords, key hint), never
+Extend the action list in `presentation/model/command.rs` (label fn, keywords, key hint), never
 in the view.
 
 - `FuzzyQuery::score` ranks matches by exact/prefix/substring/word-boundary hits
@@ -231,7 +231,7 @@ in the view.
   first), held on `MusicPlayer` and saved on change. Queries are not saved:
   arrow keys always wrap the selection, so a key press never rewrites the input.
 - A leading `=` opens `PaletteSurface::Set`, backed by the registry in
-  `app/set_field.rs` — one entry per `SettingsChange` plus volume and seek-to,
+  `presentation/model/set_field.rs` — one entry per `SettingsChange` plus volume and seek-to,
   each with its own token. With no field committed the rows are fields;
   committing one (typing its id, Enter on a row, or Tab) rewrites the input to
   `= <id> ` and shows that field's options, or a hint under the input for
@@ -251,8 +251,9 @@ in the view.
 
 ## Home
 
-`app/update/home.rs` + `app/ui/home.rs` + `app/home.rs` + `providers/home.rs`,
-`ViewKind::Home`. One vertical page scrollable holds:
+`presentation/features/home/mod.rs` + `presentation/features/home/view/mod.rs` +
+`presentation/features/home/view/rails.rs` + `presentation/model/home.rs` +
+`infrastructure/providers/home.rs`, `ViewKind::Home`. One vertical page scrollable holds:
 
 - a continue strip and local rails (recently played, playlists, library,
   downloads) — read straight from their stores in the view, never stored;
@@ -269,12 +270,12 @@ Rails are grouped under a settings-style provider header
 placed wherever the provider changes (rows are sorted per provider block, so this
 is stable). Row titles therefore stay short — the provider's own shelf title or
 the localized kind — and only Quick picks, which renders outside its provider's
-block, appends ` · provider` through `providers::home::titled`. Inside a custom
+block, appends ` · provider` through `presentation::home_titles::titled`. Inside a custom
 server's block the view also draws that server's indexed playlists
 (`server_playlists.for_provider` → `Message::Browse` into `ViewKind::PlaylistView`),
 read straight from the store like the local rails.
 
-`providers::home_providers` orders the blocks (custom servers, the default
+`infrastructure::providers::home::home_providers` orders the blocks (custom servers, the default
 provider, then YouTube/SoundCloud/Bandcamp/Audius/LastFm). Each provider is
 fetched on its own thread (`fetch_home` → `BackendResult::HomeLoaded { rid,
 provider, .. }`) and only its own rows are replaced, so a failing source keeps
@@ -298,7 +299,7 @@ Home; `ViewKind::default()` stays `Search`.
 
 ## Edit Track popup
 
-`app/update/edit_track.rs`. `EditTrackState` is the working copy (title/artist
+`presentation/features/edit_track/mod.rs`. `EditTrackState` is the working copy (title/artist
 line/source + the original track at its `TrackPos`); the automatic "Find" merges a
 resolved identity via `EditTrackProviderResolved`/`EditTrackProviderError`.
 
@@ -320,7 +321,7 @@ keeping the source provider's `artist_ids` while the names are unchanged.
 
 ## Direction (RTL)
 
-`ui/direction.rs` gives the locale's `Direction` the layout helpers as methods:
+`presentation/ui/direction.rs` gives the locale's `Direction` the layout helpers as methods:
 `dir.row` mirrors the children, `dir.column` aligns a stack to the reading start,
 `leading`/`trailing` push to the reading start/end, `align`/`end_align` give the
 reading-start/end alignment, `mirror` picks a mirrored arrow. A right-to-left

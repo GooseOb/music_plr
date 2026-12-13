@@ -15,21 +15,15 @@
 /// theme name) is `"goosemusic"`.
 pub const APP_NAME: &str = "GooseOb's Music Player";
 
-mod app;
-mod audio;
-mod data;
-mod i18n;
-mod lyrics;
-mod providers;
-mod support;
-mod theme;
-mod translate;
-mod types;
+mod application;
+mod domain;
+mod infrastructure;
+mod presentation;
 mod util;
 
-pub use app::{BackendResult, Message, MusicPlayer};
-pub use data::data_path;
-pub use providers::ProviderId;
-use support::{deps, icons, load_state, media_controls, net};
-pub use theme::TEXT_SIZE_MD;
-pub use types::{PlayQueue, Track};
+pub use domain::{catalog::ProviderId, library::Track, playback::PlayQueue};
+pub use infrastructure::data::data_path;
+pub use presentation::{
+    model::{BackendResult, Message, MusicPlayer},
+    theme::TEXT_SIZE_MD,
+};
