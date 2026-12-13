@@ -6,11 +6,13 @@ debugging a search/browse/radio/artist-page result. How results travel back is i
 
 ## Dispatch and capabilities
 
-`providers/mod.rs` holds `ProviderId` and free-function dispatch (`search`,
-`search_more`, `browse`, `radio_song`, `radio_artist`, `download`,
-`stream_url`, thumbnail). Capabilities are per provider, not per call site: a
-provider that can't stream, search, page cards or open artist pages simply
-reports so, and the UI hides the affordance. `S3` is playlist-only.
+`providers/types.rs` holds `ProviderId`, `ProviderCaps`, `SearchScope`,
+`SearchTab` and `CardData`; `providers/dispatch.rs` holds the free functions
+(`search`, `search_more`, `browse`, `radio_song`, `radio_artist`, `download`,
+`stream_url`, thumbnail); `providers/mod.rs` re-exports them all, and each
+backend lives under `providers/backends/`. Capabilities are per provider, not
+per call site: a provider that can't stream, search, page cards or open artist
+pages simply reports so, and the UI hides the affordance. `S3` is playlist-only.
 
 Search is scoped by `SearchTab` (`Songs`, `Videos`, `Artists`, `Albums`,
 `Playlists`). Artists/Albums/Playlists return `CardData`, not fake `Track` stubs —

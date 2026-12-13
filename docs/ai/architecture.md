@@ -8,59 +8,53 @@ background result. UI-level interaction (menus, drag, palette, scroll) is in
 
 ```
 src/
-├── main.rs                 # entry point
-├── app.rs                  # module index: declares submodules, re-exports MusicPlayer/Message/…
-├── app/state.rs            # MusicPlayer (all state) + new()/Default + pane/view accessors + view()
-├── app/pane.rs             # Pane (nav history + search bar + lyrics) + SplitNode + virtual pane ids
-├── app/view_data.rs        # ViewData / ViewKind (per-view state)
-├── app/message.rs          # Message + BackendResult
-├── app/dialog.rs           # Dialog (exclusive overlay) + accessors
-├── app/interaction.rs      # TrackPos, DragState, ContextMenuState, CardMenuState
-├── app/palette.rs          # Palette + PaletteItem/Row/Group/Mode
-├── app/command.rs          # Command registry: label, keywords, key hint per runnable action
-├── app/shortcut.rs         # Shortcut enum, key chords decoded at event level
-├── app/home.rs             # HomeData, HomeRailId, HomeTrackSource
-├── app/edit_track.rs       # EditTrackState + EditManualSearch
-├── app/import.rs           # ImportPlaylistDialog + filename-pattern/conflict engine
-├── app/custom_provider.rs  # CustomProviderForm (Settings add/edit form)
-├── app/translate_dialog.rs # TranslateDialog (AI-translate popup)
-├── app/dependency_dialog.rs# DependencyDialog + DepOpState (startup + Settings installs)
-├── app/lyrics_state.rs     # LyricsState + LyricsViewMode
-├── app/stats.rs            # StatsPeriod, snapshot aggregation, pending-listen state
+├── main.rs                 # thin binary: logging setup + iced::application
+├── lib.rs                  # library root: public modules + APP_NAME
+├── app.rs                  # module index: re-exports the model
+├── app/model/              # state and value types (re-exported as crate::app::*)
+│   ├── state.rs            # MusicPlayer (all state) + new()/Default + pane/view accessors
+│   ├── pane.rs             # Pane + SplitNode + virtual pane ids
+│   ├── view_data.rs        # ViewData / ViewKind (per-view state)
+│   ├── message/            # index + backend.rs (BackendResult) + ui.rs (Message)
+│   └── dialog, interaction, palette, command, shortcut, home, edit_track, import,
+│       custom_provider, translate_dialog, dependency_dialog, lyrics_state, stats,
+│       date, set_field — one file per type or form
 ├── app/ui/                 # pure view: mod, styles, direction, content, home, artist, lyrics,
 │                           #   playlist, playbar, progress_bar, queue, search, settings, sidebar,
 │                           #   stats, stats_chart (canvas bars), shared_components, spinner, split,
 │                           #   track_list, track_list_search, right_click (RightClickArea)
 ├── app/ui/overlays/        # mod (dispatch + shared chrome) + edit, menus, palette, playlist,
 │                           #   import, translate, deps — one file per dialog
-├── app/update/             # per-domain handlers: actions, artist, dispatch, drag, edit_track, home,
-│                           #   input, navigation, operation, palette, playback, playlists, search,
-│                           #   selection, server_playlists, session, settings, stats, tick, translate,
-│                           #   updates/ (version check + self-update; updater.sh/.bat)
-│                           #   dispatch.rs holds update()/subscription()
+├── app/update/             # per-domain handlers: artist, dispatch, drag, edit_track, home, input,
+│                           #   navigation, operation, palette, playback, search, selection, session,
+│                           #   settings, stats, tick, translate, plus dependencies.rs (dep installs),
+│                           #   media.rs (media controls), results.rs (backend results),
+│                           #   subscriptions.rs, thumbnails.rs and updates/ (self-update)
+│                           #   actions/{mod,lyrics,context_menu,tests}, playlists/{mod,crud,
+│                           #   selection,import,tests}, server_playlists/{mod,writes,dialogs,
+│                           #   results,tests}; dispatch.rs holds update()
 ├── audio/                  # mod (AudioPlayer: rodio + yt-dlp process), growing, decoder,
 │                           #   symphonia_source, normalization — see audio.md
 ├── data/                   # JsonStore trait + one store per file: cache, config, custom_providers,
 │                           #   downloads, home_cache, library, listening_history, lyrics_cache,
 │                           #   playlists, s3_playlists, search_history, server_playlists, session, thumbnails,
 │                           #   trashbin — see data.md
-├── deps.rs                 # runtime dependency detection + verified yt-dlp self-install
-├── net.rs                  # shared HTTP agents, User-Agent, throttled body reader, SHA-256
-├── providers/              # types + dispatch (mod.rs), Home rows (home.rs), artist page
-│                           #   (artist_page.rs), errors (error.rs), yt-dlp helpers (ytdlp.rs) and
-│                           #   backends: audius, bandcamp, jellyfin, lastfm, musicbrainz, s3,
-│                           #   soundcloud, subsonic, youtube/{mod,raw,innertube}
+├── providers/              # mod.rs (index + re-exports), types.rs (ProviderId, capabilities,
+│                           #   SearchScope/SearchTab, CardData, ProviderTrack), dispatch.rs
+│                           #   (search/browse/radio/resolve/download), process.rs (child processes
+│                           #   + shared runtime), registry.rs (disabled/provider lists), plus
+│                           #   home.rs, artist_page.rs, error.rs, ytdlp.rs and backends/{audius,
+│                           #   bandcamp, jellyfin, lastfm, musicbrainz, s3, soundcloud, subsonic,
+│                           #   youtube/{mod,raw,innertube}}
+├── support/                # deps (yt-dlp install), net (HTTP agents), media_controls,
+│                           #   icons, load_state — re-exported at the crate root
 ├── lyrics/                 # LyricsProvider + types (mod.rs), lrc, lrclib, lyrics_ovh, genius,
 │                           #   netease, matcher, http — see lyrics.md
 ├── i18n/                   # Strings + one module per locale — see i18n.md
 ├── theme/                  # AppTheme+Palette (mod.rs), layout constants (layout.rs), Catalog impls
-├── media_controls.rs       # souvlaki MPRIS/SMTC/Now Playing
-├── types.rs                # Track, TrackSource, PlayQueue
+├── types/                  # index + track.rs (Track, genres) + queue.rs (PlayQueue) + tests
 ├── translate.rs            # AI translation via OpenAI-compatible chat completions
-├── icons.rs                # SVG embedding via include_bytes! + icon()
-├── load_state.rs           # LoadState<T, E>: Ready/Failed/Loading
-└── util.rs                 # format_duration, FuzzyQuery, deserialize_string_list,
-                            #   split_artist_names, try_probe_duration, remove_at, reorder_tracks
+└── util/                   # index + text.rs, fuzzy.rs, collection.rs, audio.rs + tests
 ```
 
 ## State model
@@ -119,7 +113,7 @@ tab)` syncs in place (track tabs extend their list, card tabs extend theirs via
 `SEARCH_PAGE_SIZE` rows, and on card tabs whose provider can't offset
 (`ProviderId::pages_cards`).
 
-`BackendResult` (`app/message.rs`) is the enum itself; the groups are:
+`BackendResult` (`app/message/backend.rs`) is the enum itself; the groups are:
 
 - search/browse/radio payloads and their errors (`provider` is carried so the
   failure toast can name the backend);

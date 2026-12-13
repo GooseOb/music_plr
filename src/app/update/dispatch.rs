@@ -1,17 +1,14 @@
-//! Top-level `update` / `subscription` dispatch.
+//! Top-level `update` dispatch.
 //!
 //! This is the one place that matches over every `Message` variant; each arm
 //! is a one-to-three-line delegation to a handler in a sibling `app/update/*`
 //! module. Keeping the dispatcher here (rather than in `app/state.rs`) keeps
 //! the root state file focused on construction and the active-view accessors.
 
-use std::time::Duration;
-
-use iced::{Subscription, Task};
+use iced::Task;
 
 use crate::{
     app::{
-        dependency_dialog::DepStatus,
         dialog::Dialog,
         import::{ImportCsvField, ImportPlaylistDialog},
         interaction::DefaultCtxAction,
@@ -21,7 +18,6 @@ use crate::{
         PendingAdd,
     },
     data::listening_history::PlayEndReason,
-    deps::DepKind,
     providers::ProviderId,
     types::QueueTab,
 };
@@ -907,220 +903,6 @@ impl crate::app::MusicPlayer {
                 self.start_update();
                 Task::none()
             }
-        }
-    }
-
-    /// Spawn a background install thread that reports download progress and the
-    /// final result back to the main thread through `tx` (as [`BackendResult`]).
-    /// Single helper for both the startup dialog and the Settings view so the
-    /// install/report plumbing lives in one place.
-    fn spawn_dep_install(tx: tokio::sync::mpsc::UnboundedSender<BackendResult>, kind: DepKind) {
-        std::thread::spawn(move || {
-            let tx_progress = tx.clone();
-            let result = crate::deps::install(kind, move |downloaded, total| {
-                let _ =
-                    tx_progress.send(BackendResult::DependencyProgress(kind, downloaded, total));
-            });
-            let _ = tx.send(BackendResult::DependencyInstalled(
-                kind,
-                result.map_err(|e| e.to_string()),
-            ));
-        });
-    }
-
-    /// Spawn a background install thread for each selected, not-yet-attempted
-    /// dependency. Results arrive via [`BackendResult::DependencyInstalled`],
-    /// bridged to the UI as they land and applied in [`Self::process_result`].
-    fn handle_install_dependencies(&mut self) -> Task<Message> {
-        let Some(Dialog::Dependencies(dialog)) = &self.dialog else {
-            return Task::none();
-        };
-        let pending = dialog.pending(&self.dep_ops);
-        let tx = self.result_tx.clone();
-        for kind in pending {
-            self.dep_ops.entry(kind).or_default().status = DepStatus::installing();
-            Self::spawn_dep_install(tx.clone(), kind);
-        }
-        Task::none()
-    }
-
-    /// Install a single dependency from the Settings view into the app cache.
-    /// Progress/result land in [`BackendResult::DependencyInstalled`] and update
-    /// [`MusicPlayer::dep_ops`].
-    fn handle_dep_settings_install(&mut self, kind: DepKind) {
-        if !kind.auto_installable() {
-            return;
-        }
-        let op = self.dep_ops.entry(kind).or_default();
-        if op.status.is_busy() {
-            return;
-        }
-        op.status = DepStatus::installing();
-        Self::spawn_dep_install(self.result_tx.clone(), kind);
-    }
-
-    /// Remove the app-managed copy of a dependency from the Settings view.
-    /// Result lands in [`BackendResult::DependencyDeleted`] and updates
-    /// [`MusicPlayer::dep_ops`].
-    fn handle_dep_settings_delete(&mut self, kind: DepKind) {
-        if !crate::deps::installed_via_app(kind) {
-            return;
-        }
-        let op = self.dep_ops.entry(kind).or_default();
-        if op.status.is_busy() {
-            return;
-        }
-        op.status = DepStatus::Deleting;
-        let tx = self.result_tx.clone();
-        std::thread::spawn(move || {
-            let result = crate::deps::uninstall(kind);
-            let _ = tx.send(BackendResult::DependencyDeleted(
-                kind,
-                result.map_err(|e| e.to_string()),
-            ));
-        });
-    }
-
-    /// Update the app-managed dependency to the tag found by the release
-    /// check. Progress and the result reuse the install plumbing, so the
-    /// Settings row and startup dialog share one status.
-    fn handle_dep_settings_update(&mut self, kind: DepKind) {
-        let Some(tag) = self
-            .dep_ops
-            .get(&kind)
-            .and_then(|op| op.update_available.clone())
-        else {
-            return;
-        };
-        let op = self.dep_ops.entry(kind).or_default();
-        if op.status.is_busy() {
-            return;
-        }
-        op.status = DepStatus::installing();
-        let tx = self.result_tx.clone();
-        std::thread::spawn(move || {
-            let tx_progress = tx.clone();
-            let result = crate::deps::install_version(kind, &tag, move |downloaded, total| {
-                let _ =
-                    tx_progress.send(BackendResult::DependencyProgress(kind, downloaded, total));
-            });
-            let _ = tx.send(BackendResult::DependencyInstalled(
-                kind,
-                result.map_err(|e| e.to_string()),
-            ));
-        });
-    }
-
-    /// Probe every dependency off the main thread: resolve the versions the
-    /// app would run and, when `remote`, look for a newer managed release.
-    /// Versions are local and always probed; only the network half is gated by
-    /// the setting. Runs at startup and from the Settings "check" button.
-    pub fn start_dep_probe(&mut self, remote: bool) {
-        if remote && self.dep_probe_in_flight {
-            return;
-        }
-        if remote {
-            self.dep_probe_in_flight = true;
-        }
-        let tx = self.result_tx.clone();
-        std::thread::spawn(move || {
-            let results = crate::deps::probe(remote);
-            let _ = tx.send(BackendResult::DependencyProbed { remote, results });
-        });
-    }
-
-    pub fn subscription(&self) -> Subscription<Message> {
-        Subscription::batch([
-            self.tick_subscription(),
-            Self::slow_event_subscription(),
-            self.drag_subscription(),
-            self.key_subscription(),
-            Self::media_hwnd_subscription(),
-        ])
-    }
-
-    /// The progress bar animates from the wall clock at draw time, so 1Hz
-    /// suffices for everything the tick does: time texts, drift correction,
-    /// and end-of-track detection (auto-advance can lag up to a second).
-    #[allow(clippy::unused_self)]
-    fn tick_subscription(&self) -> Subscription<Message> {
-        iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick)
-    }
-
-    /// Discrete events only: mouse release and window. Keyboard lives in
-    /// [`Self::key_subscription`], gated by open dialog.
-    fn slow_event_subscription() -> Subscription<Message> {
-        iced::event::listen_with(Self::slow_event_to_message)
-    }
-
-    /// Key chords decoded to [`Shortcut`](crate::app::Shortcut) at the event
-    /// level. The context menu and the palette use their own matchers while
-    /// open, so the main table stays off.
-    fn key_subscription(&self) -> Subscription<Message> {
-        use crate::app::shortcut;
-        match &self.dialog {
-            Some(Dialog::ContextMenu(_)) => iced::event::listen_with(shortcut::match_menu),
-            Some(Dialog::Palette(_)) => iced::event::listen_with(shortcut::match_palette),
-            _ => iced::event::listen_with(shortcut::match_main),
-        }
-    }
-
-    fn drag_subscription(&self) -> Subscription<Message> {
-        if self.drag.pressed.is_some() {
-            iced::event::listen_with(Self::drag_event_to_message)
-        } else {
-            Subscription::none()
-        }
-    }
-
-    /// Emits `Message::WindowOpened` once the application window is created, so
-    /// the Windows HWND can be resolved for SMTC. A no-op subscription on the
-    /// other platforms (media controls start without a window handle there).
-    fn media_hwnd_subscription() -> Subscription<Message> {
-        #[cfg(target_os = "windows")]
-        {
-            iced::window::open_events().map(Message::WindowOpened)
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            Subscription::none()
-        }
-    }
-
-    // `iced::event::listen_with` hands the event over by value, so the
-    // by-value parameter is mandated by the API.
-    #[allow(clippy::needless_pass_by_value)]
-    fn slow_event_to_message(
-        event: iced::Event,
-        _status: iced::event::Status,
-        _window: iced::window::Id,
-    ) -> Option<Message> {
-        match event {
-            iced::Event::Mouse(iced::mouse::Event::ButtonReleased(iced::mouse::Button::Left)) => {
-                Some(Message::LeftButtonReleased)
-            }
-            iced::Event::Window(iced::window::Event::CloseRequested) => Some(Message::WindowClose),
-            iced::Event::Window(iced::window::Event::Resized(size)) => {
-                Some(Message::WindowResized(size))
-            }
-            _ => None,
-        }
-    }
-
-    // Cursor tracking runs only while a press is down (see
-    // `drag_subscription`). Every message out of here means drag work, so the
-    // handler applies it without re-checking whether tracking is wanted.
-    #[allow(clippy::needless_pass_by_value)]
-    fn drag_event_to_message(
-        event: iced::Event,
-        _status: iced::event::Status,
-        _window: iced::window::Id,
-    ) -> Option<Message> {
-        match event {
-            iced::Event::Mouse(iced::mouse::Event::CursorMoved { position }) => {
-                Some(Message::CursorMoved(position))
-            }
-            _ => None,
         }
     }
 }

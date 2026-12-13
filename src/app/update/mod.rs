@@ -19,17 +19,20 @@ use crate::{
 
 mod actions;
 mod artist;
+mod dependencies;
 mod dispatch;
 mod drag;
 mod edit_track;
 mod home;
 mod input;
+mod media;
 mod navigation;
 pub mod operation;
 mod palette;
 mod playback;
 mod playlists;
 mod primary_selection;
+mod results;
 mod search;
 mod selection;
 mod server_playlists;
@@ -37,6 +40,8 @@ mod session;
 pub mod settings;
 mod stats;
 pub use settings::SettingsChange;
+mod subscriptions;
+mod thumbnails;
 mod tick;
 mod translate;
 

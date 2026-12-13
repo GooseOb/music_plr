@@ -31,7 +31,7 @@ are copied into it.
 
 ## `Track`
 
-`types.rs`. `Track.artists: Vec<String>` holds every credited name in display
+`types/track.rs`. `Track.artists: Vec<String>` holds every credited name in display
 order — there is no single `artist` field — and each `ProviderTrack.artist_ids` is
 index-aligned with that provider's own artists (`""` = unidentified), so ids
 survive without a second copy of the names.
@@ -69,7 +69,7 @@ point-reflected. No refresh button: local contents are ours.
 
 ## Server playlists
 
-`app/update/server_playlists.rs` + `data/server_playlists.rs`,
+`app/update/server_playlists/` + `data/server_playlists.rs`,
 `ViewKind::PlaylistView`.
 
 A custom server's playlists are indexed in `server_playlists.json`

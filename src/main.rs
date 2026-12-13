@@ -1,35 +1,10 @@
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_precision_loss
-)]
+#![allow(clippy::cast_precision_loss)]
 
-/// Display name of the application (window title, settings header, media-control
-/// identity). The short lowercase identifier used for internal identifiers
-/// (package name, D-Bus service name, config/data/cache directories, iced
-/// theme name) is `"goosemusic"`.
-pub const APP_NAME: &str = "GooseOb's Music Player";
-
-mod app;
-mod audio;
-mod data;
-mod deps;
-mod i18n;
-mod icons;
-mod load_state;
-mod lyrics;
-mod media_controls;
-mod net;
-mod providers;
-mod theme;
-mod translate;
-mod types;
-mod util;
-
+use goosemusic::{data_path, MusicPlayer, APP_NAME, TEXT_SIZE_MD};
 use tracing_subscriber::{filter::EnvFilter, prelude::*};
 
 fn main() {
-    let log_path = crate::data::data_path("goosemusic.log");
+    let log_path = data_path("goosemusic.log");
     if let Some(dir) = log_path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
@@ -62,18 +37,14 @@ fn main() {
         .init();
     tracing::info!("Starting {} (log: {:?})", APP_NAME, log_path);
 
-    iced::application(
-        app::MusicPlayer::new,
-        app::MusicPlayer::update,
-        app::MusicPlayer::view,
-    )
-    .subscription(app::MusicPlayer::subscription)
-    .theme(|state: &app::MusicPlayer| state.app_theme.clone())
-    .settings(iced::Settings {
-        default_text_size: iced::Pixels(theme::TEXT_SIZE_MD as f32),
-        ..Default::default()
-    })
-    .title(APP_NAME)
-    .run()
-    .unwrap();
+    iced::application(MusicPlayer::new, MusicPlayer::update, MusicPlayer::view)
+        .subscription(MusicPlayer::subscription)
+        .theme(|state: &MusicPlayer| state.app_theme.clone())
+        .settings(iced::Settings {
+            default_text_size: iced::Pixels(TEXT_SIZE_MD as f32),
+            ..Default::default()
+        })
+        .title(APP_NAME)
+        .run()
+        .unwrap();
 }

@@ -84,12 +84,12 @@ updates `Cargo.toml`/`Cargo.lock` and cuts the `CHANGELOG.md` release section fr
 
 | Area | Start at |
 |---|---|
-| state, panes, view dispatch | `app/state.rs`, `app/pane.rs`, `app/view_data.rs` |
-| messages and background results | `app/message.rs`, `app/update/dispatch.rs` |
+| state, panes, view dispatch | `app/model/state.rs`, `app/model/pane.rs`, `app/model/view_data.rs` |
+| messages and background results | `app/model/message/`, `app/update/dispatch.rs`, `app/update/results.rs` |
 | per-domain update handlers | `app/update/*` |
 | view | `app/ui/*`, overlays in `app/ui/overlays/*` |
 | stores and on-disk JSON | `data/*` |
-| provider backends | `providers/*` |
+| provider backends | `providers/backends/*` |
 | playback | `audio/*` |
 | lyrics, translation | `lyrics/*`, `translate.rs` |
 | strings, locales, direction | `i18n/*`, `app/ui/direction.rs` |
