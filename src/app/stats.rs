@@ -4,6 +4,7 @@ use chrono::{Datelike, TimeZone, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    app::{DateInputAction, DateSide},
     data::listening_history::{PlayEndReason, PlayRecord},
     i18n::{date_from_secs, stats_date_label, DateGranularity, Strings},
     providers::ProviderId,
@@ -68,8 +69,7 @@ impl StatsPeriod {
 #[derive(Debug, Clone)]
 pub enum StatsAction {
     Period(StatsPeriod),
-    DateFrom(String),
-    DateTo(String),
+    DateInput(DateSide, DateInputAction),
     ApplyCustom,
     ClearRequest,
     ClearCancel,

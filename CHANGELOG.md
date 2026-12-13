@@ -10,6 +10,10 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+### Added
+
+- Date picker for date inputs.
+
 ## [1.8.1] - 2026-12-12
 
 ### Removed

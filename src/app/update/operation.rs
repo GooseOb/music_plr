@@ -14,9 +14,9 @@
 //! scrollable is being visited and record each row `Container`'s absolute
 //! `bounds` into that list's `ListGeometry.rows`. Because a scrollable's rows
 //! are visited contiguously right after its own `scrollable` callback, the
-//! `current` flag is correctly scoped — and the only id'd `Container`s in the
-//! tree are list rows (sidebar playlist, sidebar server playlists, library, and
-//! search-history rows), so nothing else is captured. The track/queue/recent lists are virtualized and
+//! `current` flag is correctly scoped. Calendar buttons are captured by their
+//! own ids regardless of the current list, so their floating picker can be
+//! anchored without reflowing the page. The track/queue/recent lists are virtualized and
 //! uniform-height, so they use `ROW_HEIGHT` for drop math instead and don't
 //! need `rows`.
 //! The global search `text_input` (id `SEARCH_INPUT_ID`) is captured via the
@@ -37,10 +37,10 @@ use crate::{
     app::{
         pane::{PaneId, MANUAL_SEARCH_PANE_ID, QUEUE_PANE_ID, RECENT_PANE_ID},
         ui::{
-            card_list_id, card_row_id, search_history_list_id, track_list_id,
-            MANUAL_SEARCH_LIST_ID, QUEUE_LIST_ID, QUEUE_RECENT_LIST_ID,
+            card_list_id, card_row_id, date_picker_button_id, search_history_list_id,
+            track_list_id, MANUAL_SEARCH_LIST_ID, QUEUE_LIST_ID, QUEUE_RECENT_LIST_ID,
         },
-        Message,
+        DateSide, Message,
     },
     theme,
 };
@@ -188,11 +188,16 @@ pub struct CaptureBounds {
     /// overlay (`ui::view` reads these; clicks report their pane via
     /// `SearchInputClicked`, so no cursor hit-testing is involved).
     pub search_inputs: HashMap<PaneId, Rectangle>,
+    /// Calendar-button rects anchoring the floating date-picker popups; the
+    /// root `Stack` reads them instead of reserving space in the page.
+    pub date_picker_buttons: HashMap<(PaneId, DateSide), Rectangle>,
     /// Captured by [`CaptureContextMenu`] when the context menu opens.
     pub context_menu: Option<ContextMenuGeometry>,
     panes: Vec<PaneId>,
     /// Cached id→pane map for search inputs, so `text_input` is O(1).
     search_input_ids: HashMap<Id, PaneId>,
+    /// Cached id→(pane, side) map for calendar buttons.
+    date_picker_button_ids: HashMap<Id, (PaneId, DateSide)>,
     /// The list whose rows are being visited right now — only the lists with
     /// measured rows (`Sidebar`/`ServerPlaylists`/`Library`) collect containers.
     current: Option<Slot>,
@@ -214,9 +219,18 @@ impl CaptureBounds {
             .iter()
             .map(|&pane| (crate::app::ui::search_input_id(pane), pane))
             .collect();
+        let date_picker_button_ids = panes
+            .iter()
+            .flat_map(|&pane| {
+                [DateSide::From, DateSide::To]
+                    .into_iter()
+                    .map(move |side| (date_picker_button_id(pane, side), (pane, side)))
+            })
+            .collect();
         Self {
             panes,
             search_input_ids,
+            date_picker_button_ids,
             ..Self::default()
         }
     }
@@ -287,6 +301,8 @@ impl CaptureBounds {
         self.search_history.remove(&pane);
         self.search_inputs.remove(&pane);
         self.search_input_ids.retain(|_, p| *p != pane);
+        self.date_picker_buttons.retain(|(p, _), _| *p != pane);
+        self.date_picker_button_ids.retain(|_, (p, _)| *p != pane);
         self.card_rows.retain(|(p, _), _| *p != pane);
     }
 
@@ -419,6 +435,12 @@ impl Operation<Message> for CaptureBounds {
     }
 
     fn container(&mut self, id: Option<&Id>, bounds: Rectangle) {
+        if let Some(key) = id
+            .and_then(|id| self.date_picker_button_ids.get(id))
+            .copied()
+        {
+            self.date_picker_buttons.insert(key, bounds);
+        }
         let Some(slot @ (Slot::Sidebar | Slot::ServerPlaylists | Slot::Library)) = self.current
         else {
             return;

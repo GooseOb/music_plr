@@ -11,6 +11,7 @@ use crate::{
 
 pub(crate) mod artist;
 mod content;
+mod date;
 mod direction;
 mod home;
 pub(crate) mod lyrics;
@@ -32,6 +33,7 @@ mod stats_chart;
 mod styles;
 mod track_list;
 pub(super) mod track_list_search;
+pub(crate) use date::date_picker_button_id;
 pub use lyrics::lyrics_scroll_id;
 pub use overlays::{edit_manual_search_input_id, palette_input_id, palette_list_id};
 pub use queue::{QUEUE_LIST_ID, QUEUE_RECENT_LIST_ID};
@@ -131,6 +133,20 @@ pub fn view(player: &MusicPlayer) -> Element<'_, Message, AppTheme> {
         if player.pane(pane).show_search_history {
             if let Some(input_rect) = player.bounds.search_inputs.get(&pane).copied() {
                 stack = stack.push(search::view_search_history(player, pane, input_rect));
+            }
+        }
+        if let Some(open) = player
+            .view_data_in(pane)
+            .stats()
+            .and_then(|data| data.date_picker)
+        {
+            if let Some(anchor) = player
+                .bounds
+                .date_picker_buttons
+                .get(&(pane, open.side))
+                .copied()
+            {
+                stack = stack.push(date::view_date_picker_overlay(player, pane, open, anchor));
             }
         }
     }

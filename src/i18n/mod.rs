@@ -528,6 +528,10 @@ pub struct Strings {
     pub stats_to: &'static str,
     pub stats_apply: &'static str,
     pub stats_invalid_range: &'static str,
+    pub date_format: &'static str,
+    pub date_placeholder: &'static str,
+    pub date_months: &'static [&'static str],
+    pub date_weekdays: &'static [&'static str],
     pub stats_total_time: &'static str,
     pub stats_plays: &'static str,
     pub stats_unique_tracks: &'static str,
@@ -576,6 +580,14 @@ pub fn stats_date_label(secs: u64, granularity: DateGranularity, strings: &Strin
 }
 
 impl Strings {
+    pub fn date_placeholder(&self) -> &'static str {
+        if self.date_placeholder.is_empty() {
+            self.date_format
+        } else {
+            self.date_placeholder
+        }
+    }
+
     pub fn theme_label(&self, kind: ThemeKind) -> &'static str {
         match kind {
             ThemeKind::Dark => self.theme_dark,

@@ -12,6 +12,7 @@ use iced::Task;
 use crate::{
     app::{
         custom_provider::CustomProviderForm,
+        date::DatePattern,
         dependency_dialog::{DepOpState, DependencyDialog},
         dialog::Dialog,
         interaction::{DragState, TrackListSearch, TrackPos},
@@ -105,6 +106,7 @@ pub struct MusicPlayer {
     pub custom_providers: CustomProviderStore,
     pub custom_provider_form: Option<CustomProviderForm>,
     pub strings: &'static Strings,
+    pub date_pattern: DatePattern,
     /// The materialized session: tiled panes, queue, playback settings and the
     /// now-playing snapshot. It is the live state, not a save-time copy, so
     /// `flush_session` only has to persist it.
@@ -398,6 +400,7 @@ impl MusicPlayer {
             pending_vim_g: None,
             muted_volume: None,
             strings,
+            date_pattern: DatePattern::new(strings.date_format),
             dep_ops: crate::deps::DepKind::all()
                 .iter()
                 .map(|&kind| (kind, DepOpState::detected(kind)))

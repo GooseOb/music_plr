@@ -5,9 +5,10 @@ use iced::{
 };
 
 use super::{
+    date::{date_action, date_input},
     shared_components::{
         empty_state, leading_number, loading_state, scope_tab_row, section_label, text_button,
-        text_input_row, thumbnail,
+        thumbnail,
     },
     stats_chart::StatsChart,
     styles::{bg_popup, fg_accent, fg_secondary},
@@ -17,7 +18,7 @@ use crate::{
     app::{
         pane::PaneId,
         stats::{bucket_detail, duration_text, ProviderRank, Ranked, StatsAction, StatsPeriod},
-        StatsData, StatsSnapshot,
+        DateSide, StatsData, StatsSnapshot,
     },
     i18n::{Direction, Strings},
     theme::{self, AppTheme},
@@ -233,6 +234,52 @@ fn hour_heatmap(dir: Direction, hours: &[u64; 24], max: u64) -> Element<'_, Mess
     dir.row(cells).spacing(theme::SPACING_2XS).into()
 }
 
+fn custom_timeframe_rows<'a>(
+    player: &'a MusicPlayer,
+    pane: PaneId,
+    data: &'a StatsData,
+) -> impl Iterator<Item = Element<'a, Message, AppTheme>> + 'a {
+    let tr = player.strings;
+    let dir = tr.direction;
+    let from_range = player.stats_date_range(pane, DateSide::From);
+    let to_range = player.stats_date_range(pane, DateSide::To);
+    let from_action = date_action(pane, DateSide::From);
+    let to_action = date_action(pane, DateSide::To);
+    let inputs: Element<'a, Message, AppTheme> = dir
+        .row(
+            [
+                date_input(
+                    player,
+                    (pane, DateSide::From),
+                    tr.stats_from,
+                    &data.date_from,
+                    from_range,
+                    data.date_picker
+                        .is_some_and(|open| open.side == DateSide::From),
+                    from_action,
+                ),
+                date_input(
+                    player,
+                    (pane, DateSide::To),
+                    tr.stats_to,
+                    &data.date_to,
+                    to_range,
+                    data.date_picker
+                        .is_some_and(|open| open.side == DateSide::To),
+                    to_action,
+                ),
+            ]
+            .into_iter(),
+        )
+        .spacing(theme::SPACING_MD)
+        .into();
+    let valid = player.stats_custom_range(pane).is_some();
+    let apply: Element<'a, Message, AppTheme> = text_button(tr.stats_apply)
+        .on_press_maybe(valid.then_some(Message::StatsAction(pane, StatsAction::ApplyCustom)))
+        .into();
+    [inputs, apply].into_iter()
+}
+
 fn controls<'a>(
     player: &'a MusicPlayer,
     pane: PaneId,
@@ -250,27 +297,10 @@ fn controls<'a>(
             )
         }),
     );
-    let custom_rows = data.period.is_custom().then(|| {
-        [
-            text_input_row(
-                dir,
-                tr.stats_from,
-                &data.date_from,
-                "YYYY-MM-DD",
-                move |value| Message::StatsAction(pane, StatsAction::DateFrom(value)),
-            ),
-            text_input_row(
-                dir,
-                tr.stats_to,
-                &data.date_to,
-                "YYYY-MM-DD",
-                move |value| Message::StatsAction(pane, StatsAction::DateTo(value)),
-            ),
-            text_button(tr.stats_apply)
-                .on_press(Message::StatsAction(pane, StatsAction::ApplyCustom))
-                .into(),
-        ]
-    });
+    let custom_rows = data
+        .period
+        .is_custom()
+        .then(|| custom_timeframe_rows(player, pane, data));
     let clear_row = if data.clear_confirm {
         dir.row(
             [

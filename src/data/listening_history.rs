@@ -67,6 +67,14 @@ impl ListeningHistory {
         self.revision
     }
 
+    pub fn time_range(&self) -> Option<(u64, u64)> {
+        let (first, rest) = self.records.split_first()?;
+        Some(rest.iter().fold(
+            (first.started_at, first.started_at),
+            |(from, to), record| (from.min(record.started_at), to.max(record.started_at)),
+        ))
+    }
+
     pub fn append(&mut self, record: PlayRecord) {
         self.records.insert(0, record);
         self.revision = self.revision.wrapping_add(1);
@@ -92,6 +100,31 @@ impl super::JsonStore for ListeningHistory {
 mod tests {
     use super::*;
     use crate::types::TrackAlbum;
+
+    #[test]
+    fn the_time_range_spans_the_oldest_and_newest_records() {
+        let mut history = ListeningHistory::default();
+        assert_eq!(history.time_range(), None);
+        for started_at in [300, 100, 200] {
+            history.records.push(PlayRecord {
+                track_key: "demo".into(),
+                provider_id: String::new(),
+                dedup_key: "demo".into(),
+                title: "Demo".into(),
+                artists: vec![],
+                artist_ids: vec![],
+                album: None,
+                genres: vec![],
+                source: ProviderId::YouTube,
+                duration_secs: 60,
+                started_at,
+                ended_at: started_at + 60,
+                listened_secs: 60,
+                end_reason: PlayEndReason::Completed,
+            });
+        }
+        assert_eq!(history.time_range(), Some((100, 300)));
+    }
 
     #[test]
     fn a_record_keeps_a_snapshot_of_the_track() {

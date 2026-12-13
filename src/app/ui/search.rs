@@ -79,7 +79,7 @@ pub(super) fn view_search_bar(
         )
         .on_input(move |q| Message::SearchInputChanged(pane, q))
         .on_submit(Message::SearchExecute(pane))
-        .align_x(player.strings.direction.align())
+        .align_x(dir.align())
         .padding([theme::SPACING_SM, theme::SPACING_MD])
         .id(search_input_id(pane))
         .width(Length::Fill),
@@ -125,7 +125,6 @@ pub(super) fn view_search_bar(
             },
         ));
 
-    let dir = player.strings.direction;
     let rows = Column::with_children([
         controls.into(),
         dir.row([dir.leading(scope_row), dir.trailing(provider_row)].into_iter())

@@ -6,6 +6,11 @@ page or anything that measures geometry. State ownership is in
 
 ## Layout
 
+- **Build with iterators**: widget trees are composed as
+  `Iterator<Item = Element>` — `once`/`chain`, `dir.row` and `dir.column` —
+  never collected into a `Vec` of elements first. A helper that contributes
+  optional rows returns an iterator so callers chain it in place; this keeps
+  conditional UI allocation-free and preserves reading order in RTL.
 - **Sidebar** (`SIDEBAR_WIDTH = 300.0`): nav buttons (Home/Downloads/Trashbin/
   Settings), scrollable local playlist list, create-playlist input, a second
   scrollable for server playlists (per-server header with new/refresh, rows show
@@ -18,7 +23,7 @@ page or anything that measures geometry. State ownership is in
   randomizes the upcoming tracks); **Playbar**: track info, progress, controls
   (repeat), volume.
 - **Overlays**: exclusive `Dialog`, drop indicator, per-pane search-history
-  dropdown and toast, stacked with `iced::widget::Stack`.
+  dropdown, floating date picker and toast, stacked with `iced::widget::Stack`.
 
 ## `ViewKind` and page headers
 
@@ -38,11 +43,24 @@ buttons. `RadioData` is just a seed title plus the header thumbnail key. The loc
 ## Statistics page
 
 `ViewKind::Stats(StatsData)` is opened from the palette's Views group or the
-Settings link. The page itself owns the selected period (presets plus an ISO
-custom range), the range drafts, the hover index and the derived snapshot; only
-the on/off collection gate is a setting. `StatsAction` messages carry a `PaneId`,
-so panes keep independent periods. Aggregation happens in update, is cached on
-the page and keyed by period, history revision and hour — `view()` only reads it.
+Settings link. The page itself owns the selected period (presets plus a custom
+range), the range drafts, the open calendar, the hover index and
+the derived snapshot; only the on/off collection gate is a setting. `StatsAction`
+messages carry a `PaneId`, so panes keep independent periods. Aggregation happens
+in update, is cached on the page and keyed by period, history revision and hour —
+`view()` only reads it.
+
+The custom range's two date inputs and their calendar live in a dedicated UI
+module. The locale's date layout supplies both the placeholder hint and the
+parsing order; typing keeps raw text until submit or apply so the caret does not
+move, and typing, navigation and day clicks share one channel so the page and the
+handler validate the same way. The available range comes from the oldest and
+newest history records (unbounded when empty). Each field's range is tightened by
+the other field's date only when that date is itself available, so an inverted
+range is rejected without ever producing an empty range. The calendar is a
+floating layer in the root stack, anchored to the captured button rect so opening
+it never reflows the page; it clamps its view to the range, disables out-of-range
+days and arrow edges, and dismisses on an outside click.
 The activity chart is a canvas widget; the ranked sections reuse themed progress
 bars. Clicking an activity bar focuses that bucket for the rest of the page
 while the chart keeps showing the full period; clicking the same bar again

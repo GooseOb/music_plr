@@ -59,6 +59,8 @@ updates `Cargo.toml`/`Cargo.lock` and cuts the `CHANGELOG.md` release section fr
   `notify_tracks(verb, n, suffix)`.
 - **UI text** comes only from `Strings` (`src/i18n/`) — never a literal, never
   `ProviderId::name` (see the doc map).
+- **UI construction** uses iterators (`once`/`chain`, `dir.row`/`dir.column`),
+  never a `Vec` of elements (see the doc map).
 - **Runnable actions** are added to `app/command.rs` (label fn, keywords, key
   hint), never to the view; the palette and the keyboard handlers both read it.
 

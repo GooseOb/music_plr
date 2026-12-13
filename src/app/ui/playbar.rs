@@ -49,29 +49,23 @@ pub(super) fn view_playbar<'a>(player: &'a MusicPlayer) -> Element<'a, Message, 
     let elapsed_text = time_text((player.playback_progress() * player.duration) as u32);
     let total_text = time_text(player.duration as u32);
 
+    let (skip_back, skip_forward) =
+        dir.mirrored_pair(icons::SKIP_BACK_ICON, icons::SKIP_FORWARD_ICON);
     let controls = Container::new(
         dir.row(
             [
-                icon_button(
-                    dir.mirror(icons::SKIP_BACK_ICON, icons::SKIP_FORWARD_ICON),
-                    theme::ICON_SIZE_MD,
-                    icon_style_fg(),
-                )
-                .padding(theme::SPACING_2XS)
-                .on_press(Message::PreviousTrack)
-                .into(),
+                icon_button(skip_back, theme::ICON_SIZE_MD, icon_style_fg())
+                    .padding(theme::SPACING_2XS)
+                    .on_press(Message::PreviousTrack)
+                    .into(),
                 play_pause_button(player.is_playing)
                     .padding(theme::SPACING_SM)
                     .on_press(Message::TogglePlayPause)
                     .into(),
-                icon_button(
-                    dir.mirror(icons::SKIP_FORWARD_ICON, icons::SKIP_BACK_ICON),
-                    theme::ICON_SIZE_MD,
-                    icon_style_fg(),
-                )
-                .padding(theme::SPACING_2XS)
-                .on_press(Message::NextTrack)
-                .into(),
+                icon_button(skip_forward, theme::ICON_SIZE_MD, icon_style_fg())
+                    .padding(theme::SPACING_2XS)
+                    .on_press(Message::NextTrack)
+                    .into(),
             ]
             .into_iter(),
         )

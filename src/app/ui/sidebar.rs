@@ -362,18 +362,14 @@ pub(super) fn view_sidebar(player: &MusicPlayer) -> Element<'_, Message, AppThem
     let can_forward = player.can_navigate_forward(focused);
 
     let dir = player.strings.direction;
+    let (back_icon, forward_icon) = dir.mirrored_pair(icons::BACK_ICON, icons::FORWARD_ICON);
     let nav_buttons = dir
         .row(
             [
-                nav_icon_button(
-                    can_back,
-                    dir.mirror(icons::BACK_ICON, icons::FORWARD_ICON),
-                    p,
-                    Message::NavigateBack(focused),
-                ),
+                nav_icon_button(can_back, back_icon, p, Message::NavigateBack(focused)),
                 nav_icon_button(
                     can_forward,
-                    dir.mirror(icons::FORWARD_ICON, icons::BACK_ICON),
+                    forward_icon,
                     p,
                     Message::NavigateForward(focused),
                 ),

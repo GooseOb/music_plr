@@ -1,6 +1,6 @@
 use super::MusicPlayer;
 use crate::{
-    app::{custom_provider::ConnectionTest, message::BackendResult},
+    app::{custom_provider::ConnectionTest, message::BackendResult, DatePattern},
     data::{
         config, custom_providers, custom_providers::CustomProviderKind,
         listening_history::PlayEndReason, JsonStore,
@@ -88,6 +88,7 @@ impl MusicPlayer {
             SettingsChange::Language(language) => {
                 self.set_config(|c| c.language = language);
                 self.strings = language.strings();
+                self.date_pattern = DatePattern::new(self.strings.date_format);
             }
             SettingsChange::DefaultProvider(provider) => {
                 // Only providers that support both streaming and downloading are

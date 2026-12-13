@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use chrono::NaiveDate;
 use iced::Task;
 
 use super::MusicPlayer;
@@ -7,25 +8,20 @@ use crate::{
     app::{
         pane::PaneId,
         stats::{summarize, PendingListen, StatsAction, StatsPeriod},
-        Message,
+        CustomDateRange, DateInputAction, DatePattern, DatePickerOpen, DatePickerView, DateRange,
+        DateSide, Message,
     },
     data::{
         home_cache::now_secs,
         listening_history::{PlayEndReason, PlayRecord},
         JsonStore,
     },
+    i18n::date_from_secs,
     providers::ProviderId,
     types::Track,
 };
 
 const STATS_FLUSH_INTERVAL: Duration = Duration::from_mins(1);
-
-fn parse_date(value: &str) -> Option<u64> {
-    chrono::NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d")
-        .ok()?
-        .and_hms_opt(0, 0, 0)
-        .map(|date| date.and_utc().timestamp() as u64)
-}
 
 impl MusicPlayer {
     pub(crate) fn begin_listen(&mut self, track: &Track) {
@@ -144,6 +140,126 @@ impl MusicPlayer {
         }
     }
 
+    pub(crate) fn stats_selected_date(&self, pane: PaneId, side: DateSide) -> Option<NaiveDate> {
+        self.view_data_in(pane)
+            .stats()
+            .and_then(|data| self.date_pattern.parse(data.date(side)))
+    }
+
+    fn stats_date_ranges(&self, pane: PaneId) -> (DateRange, DateRange) {
+        let available = self
+            .listen_history
+            .time_range()
+            .and_then(|(first, last)| {
+                Some(DateRange {
+                    first: date_from_secs(first)?.date_naive(),
+                    last: date_from_secs(last)?.date_naive(),
+                })
+            })
+            .unwrap_or_default();
+        let within = |date: Option<NaiveDate>| date.filter(|date| available.contains(*date));
+        let from = within(self.stats_selected_date(pane, DateSide::From));
+        let to = within(self.stats_selected_date(pane, DateSide::To));
+        (
+            DateRange {
+                first: available.first,
+                last: to.map_or(available.last, |to| available.last.min(to)),
+            },
+            DateRange {
+                first: from.map_or(available.first, |from| available.first.max(from)),
+                last: available.last,
+            },
+        )
+    }
+
+    pub(crate) fn stats_date_range(&self, pane: PaneId, side: DateSide) -> DateRange {
+        let (from, to) = self.stats_date_ranges(pane);
+        match side {
+            DateSide::From => from,
+            DateSide::To => to,
+        }
+    }
+
+    pub(crate) fn stats_custom_range(&self, pane: PaneId) -> Option<CustomDateRange> {
+        let data = self.view_data_in(pane).stats()?;
+        let from_text = self.date_pattern.correct(data.date(DateSide::From));
+        let to_text = self.date_pattern.correct(data.date(DateSide::To));
+        let from = self.date_pattern.parse(&from_text)?;
+        let to = self.date_pattern.parse(&to_text)?;
+        let (from_range, to_range) = self.stats_date_ranges(pane);
+        (from <= to && from_range.contains(from) && to_range.contains(to)).then_some(
+            CustomDateRange {
+                from_text,
+                to_text,
+                from,
+                to,
+            },
+        )
+    }
+
+    fn set_stats_date(&mut self, pane: PaneId, side: DateSide, value: String) {
+        if let Some(data) = self.view_data_in_mut(pane).stats_mut() {
+            *data.date_mut(side) = value;
+        }
+    }
+
+    fn set_date_picker(&mut self, pane: PaneId, picker: Option<DatePickerOpen>) {
+        if let Some(data) = self.view_data_in_mut(pane).stats_mut() {
+            data.date_picker = picker;
+        }
+    }
+
+    fn handle_date_input(
+        &mut self,
+        pane: PaneId,
+        side: DateSide,
+        action: DateInputAction,
+    ) -> Task<Message> {
+        match action {
+            DateInputAction::Edited(raw) => self.set_stats_date(pane, side, raw),
+            DateInputAction::Submitted => {
+                let value = self
+                    .view_data_in(pane)
+                    .stats()
+                    .map(|data| self.date_pattern.correct(data.date(side)));
+                if let Some(value) = value {
+                    self.set_stats_date(pane, side, value);
+                }
+            }
+            DateInputAction::TogglePicker => {
+                let range = self.stats_date_range(pane, side);
+                let current = self.stats_selected_date(pane, side);
+                let already_open = self
+                    .view_data_in(pane)
+                    .stats()
+                    .and_then(|data| data.date_picker)
+                    .is_some_and(|open| open.side == side);
+                let picker = (!already_open).then_some(DatePickerOpen {
+                    side,
+                    view: DatePickerView::new(current, range),
+                });
+                self.set_date_picker(pane, picker);
+            }
+            DateInputAction::ShiftMonth(delta) => {
+                let range = self.stats_date_range(pane, side);
+                if let Some(data) = self.view_data_in_mut(pane).stats_mut() {
+                    if let Some(open) = &mut data.date_picker {
+                        open.view = open.view.shifted(delta, range);
+                    }
+                }
+            }
+            DateInputAction::Picked(date) => {
+                let range = self.stats_date_range(pane, side);
+                if !range.contains(date) {
+                    return Task::none();
+                }
+                self.set_stats_date(pane, side, self.date_pattern.format(date));
+                self.set_date_picker(pane, None);
+            }
+        }
+        Task::none()
+    }
+
     pub(crate) fn handle_stats_action(
         &mut self,
         pane: PaneId,
@@ -154,32 +270,27 @@ impl MusicPlayer {
                 if let Some(data) = self.view_data_in_mut(pane).stats_mut() {
                     data.period = period;
                     data.bucket_selection = None;
+                    data.date_picker = None;
                 }
                 self.refresh_stats_snapshot(pane);
+                return self.capture_bounds_task();
             }
-            StatsAction::DateFrom(value) => {
-                if let Some(data) = self.view_data_in_mut(pane).stats_mut() {
-                    data.date_from = value;
-                }
-            }
-            StatsAction::DateTo(value) => {
-                if let Some(data) = self.view_data_in_mut(pane).stats_mut() {
-                    data.date_to = value;
-                }
+            StatsAction::DateInput(side, action) => {
+                return self.handle_date_input(pane, side, action);
             }
             StatsAction::ApplyCustom => {
-                let Some((from, to)) = self
-                    .view_data_in(pane)
-                    .stats()
-                    .and_then(|data| parse_date(&data.date_from).zip(parse_date(&data.date_to)))
-                    .filter(|(from, to)| from < to)
-                else {
+                let Some(range) = self.stats_custom_range(pane) else {
                     self.notify_error(self.strings.stats_invalid_range);
                     return Task::none();
                 };
+                let from = DatePattern::secs(range.from);
+                let to = DatePattern::secs(range.to);
                 if let Some(data) = self.view_data_in_mut(pane).stats_mut() {
+                    *data.date_mut(DateSide::From) = range.from_text;
+                    *data.date_mut(DateSide::To) = range.to_text;
                     data.period = StatsPeriod::Custom { from, to };
                     data.bucket_selection = None;
+                    data.date_picker = None;
                 }
                 self.refresh_stats_snapshot(pane);
             }
@@ -227,7 +338,7 @@ impl MusicPlayer {
                     let same = data
                         .bucket_selection
                         .is_some_and(|(from, _)| from == range.0);
-                    data.bucket_selection = if same { None } else { Some(range) };
+                    data.bucket_selection = (!same).then_some(range);
                 }
                 self.refresh_stats_snapshot(pane);
             }
@@ -261,8 +372,7 @@ mod tests {
 
     #[test]
     fn clicking_a_bar_focuses_it_and_clicking_again_clears() {
-        let mut player = MusicPlayer::new_with(crate::data::config::Config::default());
-        player.reset_test_pane(vec![crate::app::ViewData::new_stats()]);
+        let mut player = stats_player();
         let now = now_secs();
         let day = now / 86_400 * 86_400;
         let elapsed = now - day;
@@ -299,26 +409,85 @@ mod tests {
         assert_eq!(data.snapshot.as_ref().unwrap().plays, 3);
     }
 
-    #[test]
-    fn parsing_requires_an_iso_date() {
-        let day = parse_date("2026-12-09");
-        assert_eq!(
-            day,
-            parse_date("2026-12-08").map(|previous| previous + 86_400)
-        );
-        assert_eq!(parse_date("09/12/2026"), None);
-        assert_eq!(parse_date("not-a-date"), None);
+    fn pattern() -> DatePattern {
+        DatePattern::new(crate::i18n::Language::En.strings().date_format)
+    }
+
+    fn stats_player() -> MusicPlayer {
+        let mut player = MusicPlayer::new_with(crate::data::config::Config::default());
+        player.reset_test_pane(vec![crate::app::ViewData::new_stats()]);
+        player
+    }
+
+    fn edit(side: DateSide, value: &str) -> StatsAction {
+        StatsAction::DateInput(side, DateInputAction::Edited(value.into()))
     }
 
     #[test]
-    fn custom_dates_that_end_before_they_start_are_rejected() {
-        assert!(parse_date("2026-12-09") > parse_date("2026-12-01"));
+    fn custom_dates_outside_the_available_range_are_rejected() {
+        let p = pattern();
+        let mut player = stats_player();
+        player
+            .listen_history
+            .append(play(p.to_secs("2026-01-10").unwrap(), 60));
+        player
+            .listen_history
+            .append(play(p.to_secs("2026-01-20").unwrap(), 60));
+        assert_eq!(
+            player.stats_date_range(0, DateSide::From),
+            DateRange {
+                first: chrono::NaiveDate::from_ymd_opt(2026, 1, 10).unwrap(),
+                last: chrono::NaiveDate::from_ymd_opt(2026, 1, 20).unwrap(),
+            }
+        );
+
+        let apply = |player: &mut MusicPlayer, from: &str, to: &str| {
+            let _ = player.handle_stats_action(0, edit(DateSide::From, from));
+            let _ = player.handle_stats_action(0, edit(DateSide::To, to));
+            let _ = player.handle_stats_action(0, StatsAction::ApplyCustom);
+            player.view_data_in(0).stats().unwrap().period
+        };
+        let accepted = StatsPeriod::Custom {
+            from: p.to_secs("2026-01-11").unwrap(),
+            to: p.to_secs("2026-01-19").unwrap(),
+        };
+
+        assert_eq!(apply(&mut player, "2026-01-11", "2026-01-19"), accepted);
+        assert_eq!(apply(&mut player, "2026-01-09", "2026-01-19"), accepted);
+        assert_eq!(apply(&mut player, "2026-01-11", "2026-01-21"), accepted);
+        assert_eq!(apply(&mut player, "2026-01-19", "2026-01-11"), accepted);
+        assert_eq!(
+            apply(&mut player, "2026-01-15", "2026-01-15"),
+            StatsPeriod::Custom {
+                from: p.to_secs("2026-01-15").unwrap(),
+                to: p.to_secs("2026-01-15").unwrap(),
+            }
+        );
+    }
+
+    #[test]
+    fn the_field_range_includes_the_other_fields_constraint() {
+        let p = pattern();
+        let mut player = stats_player();
+        let to = p.parse("2026-01-15").unwrap();
+
+        let _ = player.handle_stats_action(0, edit(DateSide::To, "2026-01-15"));
+        let from_range = player.stats_date_range(0, DateSide::From);
+        assert_eq!(from_range.last, to);
+        assert!(from_range.contains(to));
+        assert!(!from_range.contains(to.succ_opt().unwrap()));
+
+        let _ = player.handle_stats_action(0, edit(DateSide::From, "2026-01-10"));
+        let to_range = player.stats_date_range(0, DateSide::To);
+        assert_eq!(to_range.first, p.parse("2026-01-10").unwrap());
+        assert!(to_range.contains(to));
+        assert!(!to_range.contains(p.parse("2026-01-09").unwrap()));
     }
 
     #[test]
     fn the_period_belongs_to_the_page_not_the_config() {
-        let mut player = MusicPlayer::new_with(crate::data::config::Config::default());
-        player.reset_test_pane(vec![crate::app::ViewData::new_stats()]);
+        let p = pattern();
+        let mut player = stats_player();
 
         let _ = player.handle_stats_action(0, StatsAction::Period(StatsPeriod::Days7));
         assert!(!player.config.collect_stats);
@@ -327,22 +496,107 @@ mod tests {
             StatsPeriod::Days7
         );
 
-        let _ = player.handle_stats_action(0, StatsAction::DateFrom("2026-01-01".into()));
-        let _ = player.handle_stats_action(0, StatsAction::DateTo("2026-01-31".into()));
+        let _ = player.handle_stats_action(0, edit(DateSide::From, "2026-01-01"));
+        let _ = player.handle_stats_action(0, edit(DateSide::To, "2026-01-31"));
         let _ = player.handle_stats_action(0, StatsAction::ApplyCustom);
         assert_eq!(
             player.view_data_in(0).stats().unwrap().period,
             StatsPeriod::Custom {
-                from: parse_date("2026-01-01").unwrap(),
-                to: parse_date("2026-01-31").unwrap(),
+                from: p.to_secs("2026-01-01").unwrap(),
+                to: p.to_secs("2026-01-31").unwrap(),
             }
         );
 
-        let _ = player.handle_stats_action(0, StatsAction::DateFrom("2026-02-01".into()));
+        let _ = player.handle_stats_action(0, edit(DateSide::From, "2026-02-01"));
         let _ = player.handle_stats_action(0, StatsAction::ApplyCustom);
         assert!(matches!(
             player.view_data_in(0).stats().unwrap().period,
             StatsPeriod::Custom { .. }
         ));
+    }
+
+    #[test]
+    fn editing_keeps_the_text_and_submitting_corrects_it() {
+        let mut player = stats_player();
+        let _ = player.handle_stats_action(0, edit(DateSide::From, "2026-2-31"));
+        assert_eq!(
+            player.view_data_in(0).stats().unwrap().date(DateSide::From),
+            "2026-2-31"
+        );
+        let _ = player.handle_stats_action(
+            0,
+            StatsAction::DateInput(DateSide::From, DateInputAction::Submitted),
+        );
+        assert_eq!(
+            player.view_data_in(0).stats().unwrap().date(DateSide::From),
+            "2026-02-28"
+        );
+    }
+
+    #[test]
+    fn applying_corrects_partial_dates() {
+        let mut player = stats_player();
+        let _ = player.handle_stats_action(0, edit(DateSide::From, "20260101"));
+        let _ = player.handle_stats_action(0, edit(DateSide::To, "20260203"));
+        let _ = player.handle_stats_action(0, StatsAction::ApplyCustom);
+        let data = player.view_data_in(0).stats().unwrap();
+        assert_eq!(data.date(DateSide::From), "2026-01-01");
+        assert_eq!(data.date(DateSide::To), "2026-02-03");
+    }
+
+    #[test]
+    fn the_picker_writes_the_localized_layout_and_then_closes() {
+        let mut player = stats_player();
+        let toggle = StatsAction::DateInput(DateSide::To, DateInputAction::TogglePicker);
+        let _ = player.handle_stats_action(0, toggle.clone());
+        assert_eq!(
+            player
+                .view_data_in(0)
+                .stats()
+                .unwrap()
+                .date_picker
+                .unwrap()
+                .side,
+            DateSide::To
+        );
+        let _ = player.handle_stats_action(
+            0,
+            StatsAction::DateInput(DateSide::To, DateInputAction::ShiftMonth(1)),
+        );
+        let picked = chrono::NaiveDate::from_ymd_opt(2026, 5, 17).unwrap();
+        let _ = player.handle_stats_action(
+            0,
+            StatsAction::DateInput(DateSide::To, DateInputAction::Picked(picked)),
+        );
+        let data = player.view_data_in(0).stats().unwrap();
+        assert_eq!(data.date(DateSide::To), "2026-05-17");
+        assert!(data.date_picker.is_none());
+    }
+
+    #[test]
+    fn an_out_of_range_other_field_does_not_invert_the_picker_range() {
+        let p = pattern();
+        let mut player = stats_player();
+        for secs in ["2026-01-10", "2026-01-20"] {
+            player
+                .listen_history
+                .append(play(p.to_secs(secs).unwrap(), 60));
+        }
+        let available = player.stats_date_range(0, DateSide::From);
+
+        let _ = player.handle_stats_action(0, edit(DateSide::To, "2020-01-01"));
+        assert_eq!(player.stats_date_range(0, DateSide::From), available);
+
+        let _ = player.handle_stats_action(0, edit(DateSide::From, "2030-01-01"));
+        assert_eq!(player.stats_date_range(0, DateSide::To), available);
+
+        let toggle = StatsAction::DateInput(DateSide::To, DateInputAction::TogglePicker);
+        let _ = player.handle_stats_action(0, toggle);
+        assert!(player
+            .view_data_in(0)
+            .stats()
+            .unwrap()
+            .date_picker
+            .is_some());
     }
 }

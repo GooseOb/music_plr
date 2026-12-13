@@ -100,18 +100,13 @@ fn view_pane_header(player: &MusicPlayer, pane: PaneId) -> Element<'_, Message, 
     let can_forward = player.can_navigate_forward(pane);
     let p = player.app_theme.palette;
     let dir = player.strings.direction;
+    let (back_icon, forward_icon) = dir.mirrored_pair(icons::BACK_ICON, icons::FORWARD_ICON);
     let buttons = [
-        header_button(
-            &p,
-            can_back,
-            dir.mirror(icons::BACK_ICON, icons::FORWARD_ICON),
-            Message::NavigateBack(pane),
-        )
-        .into(),
+        header_button(&p, can_back, back_icon, Message::NavigateBack(pane)).into(),
         header_button(
             &p,
             can_forward,
-            dir.mirror(icons::FORWARD_ICON, icons::BACK_ICON),
+            forward_icon,
             Message::NavigateForward(pane),
         )
         .into(),

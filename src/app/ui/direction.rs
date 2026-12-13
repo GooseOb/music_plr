@@ -98,4 +98,18 @@ impl Direction {
             Direction::Rtl => rtl,
         }
     }
+
+    /// Both variants of a mirrored pair, in reading order: the first element
+    /// is the one that leads in the current locale, the second the one that
+    /// trails.
+    pub(crate) fn mirrored_pair(
+        self,
+        ltr: &'static [u8],
+        rtl: &'static [u8],
+    ) -> (&'static [u8], &'static [u8]) {
+        match self {
+            Direction::Ltr => (ltr, rtl),
+            Direction::Rtl => (rtl, ltr),
+        }
+    }
 }

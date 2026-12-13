@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     home::HomeData,
     stats::{SnapshotKey, StatsPeriod, StatsSnapshot},
+    DatePickerOpen, DateSide,
 };
 use crate::{
     data::library::{CardRef, LibraryItem, LibraryKind},
@@ -52,6 +53,8 @@ pub struct StatsData {
     pub date_from: String,
     pub date_to: String,
     #[serde(skip)]
+    pub date_picker: Option<DatePickerOpen>,
+    #[serde(skip)]
     pub clear_confirm: bool,
     #[serde(skip)]
     pub hover: Option<usize>,
@@ -62,6 +65,22 @@ pub struct StatsData {
     pub snapshot: Option<StatsSnapshot>,
     #[serde(skip)]
     pub snapshot_key: Option<SnapshotKey>,
+}
+
+impl StatsData {
+    pub fn date(&self, side: DateSide) -> &str {
+        match side {
+            DateSide::From => &self.date_from,
+            DateSide::To => &self.date_to,
+        }
+    }
+
+    pub fn date_mut(&mut self, side: DateSide) -> &mut String {
+        match side {
+            DateSide::From => &mut self.date_from,
+            DateSide::To => &mut self.date_to,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
