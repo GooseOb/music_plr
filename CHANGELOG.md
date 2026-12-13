@@ -14,6 +14,10 @@ auto-generated compare link below it.
 
 - Date picker for date inputs.
 
+### Fixed
+
+- Drop indicator line is now visible in track lists (v[1.7.1] regression)
+
 ## [1.8.1] - 2026-12-12
 
 ### Removed

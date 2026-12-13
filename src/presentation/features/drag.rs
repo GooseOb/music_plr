@@ -305,7 +305,7 @@ impl MusicPlayer {
             Some(DropTarget::Playlist(i)) => (self.bounds.sidebar.as_ref()?, *i),
             Some(DropTarget::Library(i)) => (self.bounds.library.as_ref()?, *i),
             Some(DropTarget::PlaylistReorder { to, .. }) => (self.bounds.sidebar.as_ref()?, *to),
-            Some(DropTarget::Track(pos)) if pos.pane == RECENT_PANE_ID => {
+            Some(DropTarget::Track(pos)) if pos.pane != RECENT_PANE_ID => {
                 let geo = if pos.pane == QUEUE_PANE_ID {
                     self.bounds.queue.as_ref()?
                 } else {
@@ -809,6 +809,33 @@ mod tests {
         let _ = p.handle_drag_update();
 
         assert_eq!(p.drag.drop_target, None);
+    }
+
+    #[test]
+    fn queue_drop_target_draws_an_insertion_line() {
+        let mut p = player_with_queue(5);
+        capture_queue(&mut p);
+        p.drag.drop_target = Some(DropTarget::Track(TrackPos::new(2, QUEUE_PANE_ID)));
+
+        let rect = p.drop_indicator_rect().expect("queue drops draw a line");
+        let rel = 2 - pane_first_index(QUEUE_PANE_ID);
+        assert!((rect.x - 0.0).abs() < f32::EPSILON);
+        assert!((rect.width - 200.0).abs() < f32::EPSILON);
+        assert!(
+            (rect.y - (rel as f32 * ROW - crate::presentation::theme::DROP_LINE_HEIGHT / 2.0))
+                .abs()
+                < f32::EPSILON
+        );
+        assert!((rect.height - crate::presentation::theme::DROP_LINE_HEIGHT).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn recent_drop_target_draws_no_insertion_line() {
+        let mut p = player_with_queue(5);
+        capture_queue(&mut p);
+        p.drag.drop_target = Some(DropTarget::Track(TrackPos::new(2, RECENT_PANE_ID)));
+
+        assert_eq!(p.drop_indicator_rect(), None);
     }
 
     #[test]
