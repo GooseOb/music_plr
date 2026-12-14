@@ -109,5 +109,6 @@ pub(super) fn view_select_editor(
             }
         })
         .padding(theme::SPACING_LG)
+        .height(Length::Fill)
         .into()
 }

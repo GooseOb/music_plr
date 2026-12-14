@@ -10,6 +10,8 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-14
+
 ### Added
 
 - Date picker for date inputs.
@@ -21,6 +23,7 @@ auto-generated compare link below it.
 ### Fixed
 
 - Drop indicator line is now visible in track lists (v[1.7.1] regression)
+- Selectable mode in lyrics not allowing to select another mode or provider.
 
 ## [1.8.1] - 2026-12-12
 
@@ -330,7 +333,8 @@ Plain lyrics are now displayed correctly when synced lyrics are not available.
 - Clearing non-main list selection on navigation.
 - Selection ordering; Ctrl+C / Ctrl+V now respect the hovered list.
 
-[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.8.2...HEAD
+[1.8.2]: https://github.com/GooseOb/music_plr/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/GooseOb/music_plr/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/GooseOb/music_plr/compare/v1.7.4...v1.8.0
 [1.7.4]: https://github.com/GooseOb/music_plr/compare/v1.7.3...v1.7.4

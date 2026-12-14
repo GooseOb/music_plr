@@ -68,14 +68,13 @@ pub(crate) fn view_lyrics<'a>(
         .into();
 
     let note_idx = data.state.note_target(data.mode);
-    let note_visible = match (displayed, note_idx) {
-        (Some(lyrics), Some(idx)) => lyrics.lines.get(idx).is_some_and(|line| {
+    let note_visible = displayed.zip(note_idx).is_some_and(|(lyrics, idx)| {
+        lyrics.lines.get(idx).is_some_and(|line| {
             !line.description.is_empty()
                 || (data.state.note_line == Some(idx)
                     && data.state.note_editor.text().trim_end() != line.description)
-        }),
-        _ => false,
-    };
+        })
+    });
     let corner_btn_data = if let Some(name) = data.selected_custom.as_deref() {
         Some((
             tr.edit_lyrics,
