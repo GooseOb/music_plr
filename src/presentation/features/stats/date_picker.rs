@@ -1,6 +1,6 @@
 use chrono::{Datelike, NaiveDate, Utc};
 use iced::{
-    widget::{opaque, text, text_input, Button, Container, MouseArea, Space},
+    widget::{text, text_input, Button, Container, Space},
     Element, Length, Rectangle,
 };
 
@@ -14,7 +14,7 @@ use crate::presentation::{
     theme::{self, AppTheme},
     ui::{
         ids::date_picker_button_id,
-        overlay::{pos_absolute, view_overlay},
+        overlay::view_overlay,
         styles::{
             bg_popup, button_style_scope, fg_accent, icon_style_fg, icon_style_playbar_button,
         },

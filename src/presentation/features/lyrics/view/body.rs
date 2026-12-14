@@ -9,7 +9,7 @@ use iced::{
 use crate::{
     infrastructure::support::load_state::LoadState,
     presentation::{
-        model::{pane::PaneId, LyricsState, LyricsViewMode, Message, MusicPlayer},
+        model::{pane::PaneId, LyricsData, LyricsViewMode, Message, MusicPlayer},
         theme,
         theme::AppTheme,
         ui::{
@@ -23,16 +23,16 @@ use crate::{
 pub(super) fn view_translation_row<'a>(
     player: &'a MusicPlayer,
     pane: PaneId,
-    lyrics_state: &'a LyricsState,
+    data: &'a LyricsData,
 ) -> Option<Element<'a, Message, AppTheme>> {
-    let LoadState::Ready(lyrics) = &lyrics_state.lyrics else {
+    let LoadState::Ready(lyrics) = &data.state.lyrics else {
         return None;
     };
     if lyrics.translations.is_empty() {
         return None;
     }
-    let selected = lyrics_state.selected_translation.as_deref();
-    let loading = lyrics_state.loading_translation.as_deref();
+    let selected = data.state.selected_translation.as_deref();
+    let loading = data.state.loading_translation.as_deref();
     let original = (
         Cow::Borrowed(player.strings.lyrics_original),
         selected.is_none(),
@@ -70,7 +70,7 @@ pub(super) fn view_translation_row<'a>(
 pub(super) fn view_bottom_controls<'a>(
     player: &'a MusicPlayer,
     pane: PaneId,
-    lyrics_state: &'a LyricsState,
+    data: &'a LyricsData,
 ) -> Row<'a, Message, AppTheme> {
     const MODES: [LyricsViewMode; 3] = [
         LyricsViewMode::Selectable,
@@ -86,15 +86,15 @@ pub(super) fn view_bottom_controls<'a>(
     let picker = scope_tab_row_h_scroll(MODES.iter().zip(labels).map(|(&mode, label)| {
         (
             label,
-            lyrics_state.mode == mode,
-            lyrics_state
+            data.mode == mode,
+            data.state
                 .mode_available(mode)
                 .then_some(Message::SetLyricsViewMode(pane, mode)),
         )
     }));
 
-    let selected_provider = lyrics_state.provider;
-    let selected_custom = lyrics_state.selected_custom.as_deref();
+    let selected_provider = data.provider;
+    let selected_custom = data.selected_custom.as_deref();
     let provider_row = scope_tab_row_h_scroll(
         player
             .config
@@ -107,7 +107,7 @@ pub(super) fn view_bottom_controls<'a>(
                     Some(Message::SelectLyricsProvider(pane, provider)),
                 )
             })
-            .chain(lyrics_state.custom_names.iter().map(|name| {
+            .chain(data.state.custom_names.iter().map(|name| {
                 (
                     Cow::Owned(name.clone()),
                     selected_custom == Some(name.as_str()),

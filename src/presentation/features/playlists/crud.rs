@@ -13,7 +13,6 @@ use crate::{
 impl MusicPlayer {
     pub(crate) fn navigate_to_playlist(&mut self, index: usize) -> Task<Message> {
         let pane = self.session.focused;
-        self.pane_mut(pane).lyrics = None;
         self.clear_selection_in(pane);
         self.drag.cleanup();
         let playlist_name = self.playlists.playlists[index].name.clone();

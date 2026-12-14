@@ -4,12 +4,13 @@ use crate::{
     domain::{catalog::ProviderId, library::Track},
     infrastructure::{
         data::library::{CardRef, LibraryItem, LibraryKind},
+        lyrics::LyricsProvider,
         support::load_state::LoadState,
     },
     presentation::model::{
         home::HomeData,
         stats::{SnapshotKey, StatsPeriod, StatsSnapshot},
-        DatePickerOpen, DateSide,
+        DatePickerOpen, DateSide, LyricsData, LyricsViewMode,
     },
 };
 
@@ -186,6 +187,7 @@ pub enum ViewKind {
     Trashbin,
     Settings,
     Stats(Box<StatsData>),
+    Lyrics(LyricsData),
 }
 
 impl From<&LibraryItem> for ViewKind {
@@ -387,6 +389,9 @@ impl ViewData {
             (ViewKind::PlaylistView(a), ViewKind::PlaylistView(b)) => {
                 a.id == b.id && a.provider == b.provider
             }
+            // The display mode is transient state of one lyrics view, not what
+            // distinguishes it from another.
+            (ViewKind::Lyrics(a), ViewKind::Lyrics(b)) => a.provider == b.provider,
             (ViewKind::Downloads, ViewKind::Downloads)
             | (ViewKind::Trashbin, ViewKind::Trashbin)
             | (ViewKind::Settings, ViewKind::Settings)
@@ -469,6 +474,17 @@ impl ViewData {
     pub fn new_stats() -> Self {
         Self {
             kind: ViewKind::Stats(Box::<StatsData>::default()),
+            ..Default::default()
+        }
+    }
+
+    pub fn new_lyrics(provider: LyricsProvider, mode: LyricsViewMode) -> Self {
+        Self {
+            kind: ViewKind::Lyrics(LyricsData {
+                provider,
+                mode,
+                ..Default::default()
+            }),
             ..Default::default()
         }
     }

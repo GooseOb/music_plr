@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     search: "検索",
     downloads: "ダウンロード",
     settings: "設定",
+    lyrics: "歌詞",
     library: "ライブラリ",
     nothing_saved_yet: "まだ保存されていません",
     new_playlist_name: "新しいプレイリスト名",

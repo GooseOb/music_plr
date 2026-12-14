@@ -9,6 +9,7 @@ pub const STRINGS: Strings = Strings {
     search: "Пошук",
     downloads: "Завантаження",
     settings: "Налаштування",
+    lyrics: "Тексти",
     library: "Бібліотека",
     nothing_saved_yet: "Нічого ще не збережено",
     new_playlist_name: "Назва нового плейлиста",

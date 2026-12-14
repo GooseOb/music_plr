@@ -157,5 +157,6 @@ fn pane_title(player: &MusicPlayer, pane: PaneId) -> &str {
         ViewKind::Trashbin => player.strings.trashbin,
         ViewKind::Settings => player.strings.settings,
         ViewKind::Stats(_) => player.strings.stats,
+        ViewKind::Lyrics(_) => player.strings.lyrics,
     }
 }

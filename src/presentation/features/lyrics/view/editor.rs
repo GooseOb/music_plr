@@ -5,7 +5,7 @@ use iced::{
 };
 
 use crate::presentation::{
-    model::{pane::PaneId, LyricsState, Message, MusicPlayer},
+    model::{pane::PaneId, LyricsData, Message, MusicPlayer},
     theme,
     theme::AppTheme,
     ui::{
@@ -17,10 +17,10 @@ use crate::presentation::{
 pub(super) fn view_custom_editor<'a>(
     player: &'a MusicPlayer,
     pane: PaneId,
-    lyrics_state: &'a LyricsState,
+    data: &'a LyricsData,
 ) -> Element<'a, Message, AppTheme> {
     let dir = player.strings.direction;
-    let editor = iced::widget::text_editor(&lyrics_state.edit_content)
+    let editor = iced::widget::text_editor(&data.state.edit_content)
         .on_action(move |a| Message::CustomLyricsEditorAction(pane, a))
         .style(|theme: &AppTheme, _| {
             let p = &theme.palette;
@@ -43,7 +43,7 @@ pub(super) fn view_custom_editor<'a>(
         dialog_button(player.strings.cancel).on_press(Message::CancelCustomLyricsEdit(pane));
 
     let buttons = [cancel_btn.into(), save_btn.into()].into_iter().chain(
-        lyrics_state.editing_custom_name.is_some().then(|| {
+        data.state.editing_custom_name.is_some().then(|| {
             dialog_button(player.strings.delete)
                 .style(button_style_danger())
                 .on_press(Message::DeleteCustomLyrics(pane))
@@ -53,8 +53,8 @@ pub(super) fn view_custom_editor<'a>(
 
     dir.column([
         Container::new(selectable_input(
-            &lyrics_state.edit_name,
-            iced::widget::text_input(player.strings.lyrics_name, &lyrics_state.edit_name)
+            &data.state.edit_name,
+            iced::widget::text_input(player.strings.lyrics_name, &data.state.edit_name)
                 .on_input(move |s| Message::CustomLyricsNameChanged(pane, s))
                 .align_x(dir.align())
                 .padding([theme::SPACING_SM, theme::SPACING_MD]),

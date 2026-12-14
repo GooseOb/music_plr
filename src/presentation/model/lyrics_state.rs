@@ -1,19 +1,44 @@
-//! Lyrics overlay state: which track's lyrics are shown, the loaded lyrics,
-//! the active view mode, and the edit buffer.
+//! Lyrics view state: which track's lyrics are shown, the loaded lyrics, the
+//! active view mode, and the edit buffer.
 
 use std::sync::Arc;
+
+use serde::{Deserialize, Serialize};
 
 use crate::infrastructure::{
     lyrics::{Lyrics, LyricsProvider},
     support::load_state::LoadState,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LyricsViewMode {
+    #[default]
     Selectable,
     Synced,
     Plain,
 }
+
+/// One lyrics view: the persisted provider, display mode and selected custom
+/// entry plus the runtime state behind them. Only those fields reach the
+/// session file; the state is rebuilt empty on restore.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct LyricsData {
+    pub provider: LyricsProvider,
+    pub mode: LyricsViewMode,
+    /// Name of the custom entry shown instead of the provider's lyrics.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selected_custom: Option<String>,
+    #[serde(skip)]
+    pub state: Box<LyricsState>,
+}
+
+impl PartialEq for LyricsData {
+    fn eq(&self, other: &Self) -> bool {
+        self.provider == other.provider && self.mode == other.mode
+    }
+}
+
+impl Eq for LyricsData {}
 
 #[derive(Debug, Clone, Copy)]
 pub struct LyricsViewport {
@@ -24,22 +49,22 @@ pub struct LyricsViewport {
 
 #[derive(Debug, Clone)]
 pub struct LyricsState {
-    pub provider: LyricsProvider,
     /// Provider-namespaced `slug:id` track key (see [`crate::domain::library::Track::cache_key`]).
     pub track_id: Option<String>,
     pub lyrics: LoadState<Arc<Lyrics>>,
     /// `displayed_lyrics().plain` split into rows. Refreshed in update code
     /// via [`Self::sync_plain_lines`], never in `view` (which runs every tick).
     pub plain_lines: Vec<String>,
-    pub mode: LyricsViewMode,
     pub editor: iced::widget::text_editor::Content,
     pub scrolled_to: Option<usize>,
     pub viewport: Option<LyricsViewport>,
+    /// True while `LyricsData::mode` was chosen from the displayed lyrics
+    /// rather than picked by the user, so a reload may choose again.
+    pub auto_mode: bool,
     pub editing: bool,
     pub edit_content: iced::widget::text_editor::Content,
     pub edit_name: String,
     pub editing_custom_name: Option<String>,
-    pub selected_custom: Option<String>,
     pub selected_translation: Option<String>,
     pub loading_translation: Option<String>,
     pub custom_names: Vec<String>,
@@ -58,22 +83,20 @@ impl LyricsViewMode {
     }
 }
 
-impl LyricsState {
-    pub(crate) fn new(provider: LyricsProvider) -> Self {
+impl Default for LyricsState {
+    fn default() -> Self {
         Self {
-            provider,
             track_id: None,
             lyrics: LoadState::Loading,
             plain_lines: Vec::new(),
-            mode: LyricsViewMode::Selectable,
             editor: iced::widget::text_editor::Content::default(),
             scrolled_to: None,
             viewport: None,
+            auto_mode: false,
             editing: false,
             edit_content: iced::widget::text_editor::Content::default(),
             edit_name: String::new(),
             editing_custom_name: None,
-            selected_custom: None,
             selected_translation: None,
             loading_translation: None,
             custom_names: Vec::new(),
@@ -82,7 +105,9 @@ impl LyricsState {
             note_line: None,
         }
     }
+}
 
+impl LyricsState {
     /// Index of the translation standing in for `language` — the selected one,
     /// once it is loaded. An index (not a reference) because
     /// [`LyricsState::displayed_lyrics_mut`] has to re-borrow it mutably.
@@ -136,9 +161,11 @@ impl LyricsState {
     }
 
     pub fn mode_available(&self, mode: LyricsViewMode) -> bool {
-        let Some(lyrics) = self.displayed_lyrics() else {
-            return false;
-        };
+        self.displayed_lyrics()
+            .is_some_and(|lyrics| Self::mode_available_for(lyrics, mode))
+    }
+
+    pub fn mode_available_for(lyrics: &Lyrics, mode: LyricsViewMode) -> bool {
         match mode {
             LyricsViewMode::Selectable => lyrics.has_timed() || !lyrics.plain.is_empty(),
             LyricsViewMode::Synced => lyrics.has_timed(),
@@ -146,9 +173,9 @@ impl LyricsState {
         }
     }
 
-    pub fn note_target(&self) -> Option<usize> {
+    pub fn note_target(&self, mode: LyricsViewMode) -> Option<usize> {
         let lyrics = self.displayed_lyrics()?;
-        let idx = match self.mode {
+        let idx = match mode {
             LyricsViewMode::Synced => self.scrolled_to.or(self.picked_line),
             LyricsViewMode::Plain => self.picked_line,
             LyricsViewMode::Selectable => None,

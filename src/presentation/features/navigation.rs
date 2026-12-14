@@ -45,6 +45,7 @@ impl MusicPlayer {
     /// The entry already lives at `nav_history[nav_history_pos]`, so nothing
     /// has to be copied back into the pane.
     pub(super) fn after_nav_change(&mut self, pane: PaneId) -> Task<Message> {
+        let lyrics_task = self.enter_lyrics_view(pane);
         // Scroll position is stored relative to the main track_list scrollable.
         // (Queue view uses a different Id and is not navigated via history.)
         let y = self.view_data_in(pane).scroll;
@@ -62,6 +63,7 @@ impl MusicPlayer {
             iced::widget::operation::AbsoluteOffset { x: 0.0, y },
         )
         .chain(home_task)
+        .chain(lyrics_task)
     }
 
     pub(super) fn sync_downloads_view(&mut self, pane: PaneId) {
@@ -96,7 +98,8 @@ impl MusicPlayer {
             p.nav_history.remove(0);
         }
         p.nav_history_pos = p.nav_history.len() - 1;
-        self.capture_bounds_task()
+        let lyrics_task = self.enter_lyrics_view(pane);
+        self.capture_bounds_task().chain(lyrics_task)
     }
 
     pub fn handle_navigate_to(&mut self, pane: PaneId, data: ViewData) -> Task<Message> {
@@ -183,7 +186,7 @@ impl MusicPlayer {
     /// Split `pane` into two independently navigable panes, duplicating its
     /// current state (navigation history fork). `SplitDir::Horizontal` places
     /// the new pane to the right, `SplitDir::Vertical` stacks it below. Focus
-    /// moves to the new pane. The fork keeps the lyrics overlay open; transient
+    /// moves to the new pane. The fork keeps the lyrics view open; transient
     /// dropdown state starts closed.
     pub fn split_pane(&mut self, pane: PaneId, dir: SplitDir) -> Task<Message> {
         if !self.session.root.contains(pane) {
@@ -736,16 +739,18 @@ mod tests {
     fn lyrics_fetch_applies_only_to_waiting_provider_pane() {
         use crate::{
             infrastructure::{lyrics::LyricsProvider as LP, support::load_state::LoadState},
-            presentation::model::LyricsState,
+            presentation::model::LyricsData,
         };
         let mut p = player();
         let pane = p.session.focused;
         let _ = p.split_pane(pane, SplitDir::Horizontal);
         let fork = p.session.focused;
-        p.pane_mut(pane).lyrics = Some(LyricsState::new(LP::LrcLib));
-        p.pane_mut(fork).lyrics = Some(LyricsState::new(LP::LrcMux));
-        for id in [pane, fork] {
-            p.pane_mut(id).lyrics.as_mut().unwrap().track_id = Some("track1".into());
+        for (id, provider) in [(pane, LP::LrcLib), (fork, LP::LrcMux)] {
+            p.view_data_in_mut(id).kind = ViewKind::Lyrics(LyricsData {
+                provider,
+                ..Default::default()
+            });
+            p.lyrics_in_mut(id).unwrap().state.track_id = Some("track1".into());
         }
         let lyrics = crate::infrastructure::lyrics::Lyrics {
             lines: vec![],
@@ -759,11 +764,11 @@ mod tests {
             LP::LrcLib,
         ));
         assert!(matches!(
-            p.pane(pane).lyrics.as_ref().unwrap().lyrics,
+            p.lyrics_in(pane).unwrap().state.lyrics,
             LoadState::Ready(_)
         ));
         assert!(matches!(
-            p.pane(fork).lyrics.as_ref().unwrap().lyrics,
+            p.lyrics_in(fork).unwrap().state.lyrics,
             LoadState::Loading
         ));
     }

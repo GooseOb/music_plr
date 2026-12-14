@@ -84,7 +84,7 @@ src/
   history writes.
 - `Pane` (`presentation/model/pane.rs`) owns `nav_history: Vec<Arc<ViewData>>` (capped at 20;
   shared so Back/Forward and the now-playing snapshot are refcount moves),
-  `nav_history_pos`, search-bar state and `lyrics: Option<LyricsState>`.
+  `nav_history_pos` and search-bar state.
   In-place updates go through `view_data_mut()`/`history_entry_mut()`, which
   `Arc::make_mut` only when an entry is shared.
 - `SplitNode` is an equally-weighted `Leaf`/`Row`/`Column` tree, max `MAX_PANES`

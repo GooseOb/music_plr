@@ -173,7 +173,7 @@ pub struct MusicPlayer {
     /// touching the disk.
     pub lyrics_cache: crate::infrastructure::data::lyrics_cache::LyricsCache,
     /// Lyrics lookups in flight, keyed by track and provider, so panes showing
-    /// the same track share one request and closing/reopening the overlay
+    /// the same track share one request and closing/reopening the view
     /// doesn't start another.
     pub lyrics_requests:
         std::collections::HashSet<(String, crate::infrastructure::lyrics::LyricsProvider)>,

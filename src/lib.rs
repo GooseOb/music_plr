@@ -1,4 +1,5 @@
 #![allow(
+    clippy::arc_with_non_send_sync,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_precision_loss,

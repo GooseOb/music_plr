@@ -37,7 +37,7 @@ pub use edit_track::{EditManualSearch, EditTrackState};
 pub use home::HomeTrackSource;
 pub use import::{CsvPreset, ImportCsvField, ImportMethod, ImportPlaylistDialog};
 pub use interaction::{CardMenuState, ContextMenuState, TrackListSearch};
-pub use lyrics_state::{LyricsState, LyricsViewMode, LyricsViewport};
+pub use lyrics_state::{LyricsData, LyricsState, LyricsViewMode, LyricsViewport};
 pub use message::{BackendResult, EditTrackField, Message, ServerPlaylistChange};
 pub use palette::{Palette, PaletteMode, PendingAdd};
 pub use pane::{Pane, SplitDir, SplitNode};

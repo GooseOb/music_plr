@@ -6,6 +6,7 @@ pub const STRINGS: Strings = Strings {
     search: "खोज",
     downloads: "डाउनलोड",
     settings: "सेटिंग्स",
+    lyrics: "बोल",
     library: "लाइब्रेरी",
     nothing_saved_yet: "अभी तक कुछ सहेजा नहीं गया",
     new_playlist_name: "नई प्लेलिस्ट का नाम",

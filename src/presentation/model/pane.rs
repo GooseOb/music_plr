@@ -6,7 +6,10 @@ use crate::{
         playback::QueueTab,
     },
     infrastructure::providers,
-    presentation::model::{lyrics_state::LyricsState, view_data::ViewData},
+    presentation::model::{
+        lyrics_state::LyricsData,
+        view_data::{ViewData, ViewKind},
+    },
 };
 
 pub type PaneId = u64;
@@ -73,8 +76,6 @@ pub struct Pane {
     pub show_search_history: bool,
     #[serde(skip)]
     pub last_filtered_history: Vec<String>,
-    #[serde(skip)]
-    pub lyrics: Option<LyricsState>,
 }
 
 impl Pane {
@@ -91,7 +92,6 @@ impl Pane {
                 .unwrap_or(ProviderId::YouTube),
             show_search_history: false,
             last_filtered_history: Vec::new(),
-            lyrics: None,
         }
     }
 
@@ -115,6 +115,26 @@ impl Pane {
 
     pub fn view_data_mut(&mut self) -> &mut ViewData {
         std::sync::Arc::make_mut(&mut self.nav_history[self.nav_history_pos])
+    }
+
+    /// The lyrics view at the active history entry, if any.
+    pub fn lyrics(&self) -> Option<&LyricsData> {
+        match &self.view_data().kind {
+            ViewKind::Lyrics(data) => Some(data),
+            _ => None,
+        }
+    }
+
+    /// Mutable access to the active lyrics view. Checks the kind first so an
+    /// ordinary view is never cloned just to discover it holds no lyrics.
+    pub fn lyrics_mut(&mut self) -> Option<&mut LyricsData> {
+        if !matches!(self.view_data().kind, ViewKind::Lyrics(_)) {
+            return None;
+        }
+        match &mut self.view_data_mut().kind {
+            ViewKind::Lyrics(data) => Some(data),
+            _ => None,
+        }
     }
 
     /// Mutable access to one history entry, for results that land on a slot

@@ -14,6 +14,10 @@ auto-generated compare link below it.
 
 - Date picker for date inputs.
 
+### Changed
+
+- Lyrics is now not an overlay but a separate view, so it's part of the nav history.
+
 ### Fixed
 
 - Drop indicator line is now visible in track lists (v[1.7.1] regression)

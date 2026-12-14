@@ -249,10 +249,10 @@ pub(crate) fn view_sidebar(player: &MusicPlayer) -> Element<'_, Message, AppThem
     .padding(theme::SPACING_XS)
     .into();
 
-    let server_playlist_section: Element<'_, Message, AppTheme> =
-        if server_playlist_rows.peek().is_none() {
-            widget::Space::new().into()
-        } else {
+    let server_playlist_section: Element<'_, Message, AppTheme> = server_playlist_rows
+        .peek()
+        .is_some()
+        .then(|| {
             Column::with_children([
                 widget::rule::horizontal(1).into(),
                 scrollable(Column::with_children(server_playlist_rows).spacing(theme::SPACING_XS))
@@ -265,8 +265,8 @@ pub(crate) fn view_sidebar(player: &MusicPlayer) -> Element<'_, Message, AppThem
                     .into(),
             ])
             .spacing(theme::SPACING_XS)
-            .into()
-        };
+        })
+        .into();
 
     let stack = Stack::with_children([
         Container::new(icons::icon(icons::LOGO_ICON, 200.0).style(icon_style_accent_dimmed()))

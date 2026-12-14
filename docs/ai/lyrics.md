@@ -25,6 +25,17 @@ lyrics rather than a fetchable service, and named entries render as their own ta
 from `LyricsState::custom_names`. Named per-track lyrics (plain or LRC-synced) are
 editable and deletable from the lyrics view and appear after the provider tabs.
 
+## View and history
+
+Lyrics is a normal `ViewKind::Lyrics` history entry, one per pane: the playbar
+button (or the Open Lyrics shortcut) pushes it, and pressing it again navigates
+back. Its `LyricsData` persists the chosen provider, display mode and selected
+custom entry; loaded lyrics, editors, translation selection and scroll viewport
+are `#[serde(skip)]` runtime state inside the entry, rebuilt empty on restore. A
+restored custom entry is reopened from the lyrics cache when it still exists for
+the current track, and dropped otherwise. Custom entries can be edited and
+deleted from this view.
+
 ## Cache and requests
 
 `infrastructure/data/lyrics_cache.rs` persists fetched and user-authored lyrics keyed by track.

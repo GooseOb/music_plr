@@ -64,6 +64,7 @@ impl MusicPlayer {
         self.audio.set_volume(self.session.volume);
         for pane in self.pane_ids() {
             self.sync_downloads_view(pane);
+            let _ = self.enter_lyrics_view(pane);
         }
     }
 

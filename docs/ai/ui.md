@@ -17,7 +17,7 @@ page or anything that measures geometry. State ownership is in
   the track count or a refresh glyph while a write is in flight), local import.
 - **Main**: `SplitNode` tiling of panes, each with its own search bar + view
   (`ViewKind`: Home, Search, SongRadio, ArtistRadio, Artist, Album, PlaylistView,
-  Playlist, Downloads, Trashbin, Settings, Stats). Split panes show a header; single-pane
+  Playlist, Downloads, Trashbin, Settings, Stats, Lyrics). Split panes show a header; single-pane
   mode has none.
 - **Queue panel** (`QUEUE_MIN_WIDTH = 240.0`; the Up Next header's shuffle button
   randomizes the upcoming tracks); **Playbar**: track info, progress, controls
@@ -29,7 +29,7 @@ page or anything that measures geometry. State ownership is in
 
 `ViewKind` (`presentation/model/view_data.rs`) is the per-view state:
 `Home`/`Search`/`SongRadio`/`ArtistRadio`/`Artist`/`Album`/`PlaylistView`/
-`Playlist`/`Downloads`/`Trashbin`/`Settings`/`Stats`. Variants hold data structs; callers
+`Playlist`/`Downloads`/`Trashbin`/`Settings`/`Stats`/`Lyrics`. Variants hold data structs; callers
 destructure `kind` once and read child fields directly (no per-field accessor
 methods).
 

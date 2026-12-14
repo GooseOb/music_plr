@@ -18,7 +18,7 @@ use crate::{
             interaction::DefaultCtxAction,
             message::{BackendResult, EditTrackField, Message},
             pane::{PaneId, MANUAL_SEARCH_PANE_ID, QUEUE_PANE_ID, RECENT_PANE_ID},
-            PendingAdd,
+            PendingAdd, ViewKind,
         },
     },
 };
@@ -53,7 +53,7 @@ impl crate::presentation::model::MusicPlayer {
             .session
             .panes
             .iter()
-            .filter(|(_, pane)| pane.lyrics.is_none())
+            .filter(|(_, pane)| !matches!(pane.view_data().kind, ViewKind::Lyrics(_)))
             .map(|(&pane, _)| (pane, self.track_count_in(pane)))
             .filter(|(_, count)| *count > 0)
             .collect();
@@ -162,8 +162,8 @@ impl crate::presentation::model::MusicPlayer {
                 viewport_h,
                 content_h,
             } => {
-                if let Some(state) = &mut self.pane_mut(pane).lyrics {
-                    state.viewport = Some(crate::presentation::model::LyricsViewport {
+                if let Some(data) = self.lyrics_in_mut(pane) {
+                    data.state.viewport = Some(crate::presentation::model::LyricsViewport {
                         offset_y: translation_y,
                         height: viewport_h,
                         content_h,
@@ -175,20 +175,20 @@ impl crate::presentation::model::MusicPlayer {
             Message::LyricsEditorAction(pane, action) => {
                 let mut selection = None;
                 if !matches!(action, iced::widget::text_editor::Action::Edit(_)) {
-                    if let Some(state) = &mut self.pane_mut(pane).lyrics {
-                        state.editor.perform(action);
-                        selection = state.editor.selection();
+                    if let Some(data) = self.lyrics_in_mut(pane) {
+                        data.state.editor.perform(action);
+                        selection = data.state.editor.selection();
                     }
                 }
                 self.publish_primary_from_editor(selection)
             }
             Message::CopyLyrics(pane) => {
-                let Some(state) = &self.pane(pane).lyrics else {
+                let Some(data) = self.lyrics_in(pane) else {
                     return Task::none();
                 };
-                let text = match state.displayed_lyrics() {
+                let text = match data.state.displayed_lyrics() {
                     Some(lyrics) => {
-                        if state.mode == crate::presentation::model::LyricsViewMode::Synced
+                        if data.mode == crate::presentation::model::LyricsViewMode::Synced
                             && lyrics.has_timed()
                         {
                             lyrics.to_edit_text()
@@ -208,18 +208,18 @@ impl crate::presentation::model::MusicPlayer {
             Message::SelectLyricLine(pane, idx) => self.select_lyric_line(pane, idx),
             Message::LyricNoteAction(pane, action) => {
                 let mut selection = None;
-                if let Some(state) = &mut self.pane_mut(pane).lyrics {
-                    state.note_editor.perform(action);
-                    selection = state.note_editor.selection();
+                if let Some(data) = self.lyrics_in_mut(pane) {
+                    data.state.note_editor.perform(action);
+                    selection = data.state.note_editor.selection();
                 }
                 self.publish_primary_from_editor(selection)
             }
             Message::CustomLyricsEditorAction(pane, action) => {
                 let mut selection = None;
-                if let Some(state) = &mut self.pane_mut(pane).lyrics {
-                    if state.editing {
-                        state.edit_content.perform(action);
-                        selection = state.edit_content.selection();
+                if let Some(data) = self.lyrics_in_mut(pane) {
+                    if data.state.editing {
+                        data.state.edit_content.perform(action);
+                        selection = data.state.edit_content.selection();
                     }
                 }
                 self.publish_primary_from_editor(selection)
@@ -234,9 +234,9 @@ impl crate::presentation::model::MusicPlayer {
             }
             Message::SelectCustomLyrics(pane, name) => self.select_custom_lyrics(pane, name),
             Message::CustomLyricsNameChanged(pane, name) => {
-                if let Some(state) = &mut self.pane_mut(pane).lyrics {
-                    if state.editing {
-                        state.edit_name = name;
+                if let Some(data) = self.lyrics_in_mut(pane) {
+                    if data.state.editing {
+                        data.state.edit_name = name;
                     }
                 }
                 Task::none()
@@ -575,10 +575,8 @@ impl crate::presentation::model::MusicPlayer {
             Message::LyricsLineClicked(pane, secs) => {
                 self.seek_to_seconds(secs);
                 let text = self
-                    .pane(pane)
-                    .lyrics
-                    .as_ref()
-                    .and_then(|state| state.displayed_lyrics())
+                    .lyrics_in(pane)
+                    .and_then(|data| data.state.displayed_lyrics())
                     .and_then(|lyrics| lyrics.lines.iter().find(|line| line.time == Some(secs)))
                     .map(|line| line.text.clone())
                     .unwrap_or_default();
@@ -598,19 +596,11 @@ impl crate::presentation::model::MusicPlayer {
             }
             Message::SwitchQueueTab(tab) => self.switch_queue_tab(tab),
             Message::NavigateTo(pane, data) => {
-                self.pane_mut(pane).lyrics = None;
                 let task = self.handle_navigate_to(pane, data);
                 self.refresh_stats_snapshot(pane);
                 task
             }
-            Message::NavigateBack(pane) => {
-                if self.pane(pane).lyrics.is_some() {
-                    self.pane_mut(pane).lyrics = None;
-                    Task::none()
-                } else {
-                    self.handle_navigate_back(pane)
-                }
-            }
+            Message::NavigateBack(pane) => self.handle_navigate_back(pane),
             Message::NavigateForward(pane) => self.handle_navigate_forward(pane),
             Message::SplitHorizontal(pane) => {
                 self.split_pane(pane, crate::presentation::model::SplitDir::Horizontal)
@@ -958,7 +948,7 @@ mod tests {
     }
 
     #[test]
-    fn the_queue_counts_up_next_and_a_lyrics_overlay_hides_its_pane() {
+    fn the_queue_counts_up_next_and_a_lyrics_view_hides_its_pane() {
         let mut p = player();
         p.session.show_queue = true;
         assert!(p.list_shape().is_empty());
@@ -973,9 +963,13 @@ mod tests {
 
         p.view_data_mut().set_tracks(vec![track("1")]);
         let pane = p.session.focused;
-        p.pane_mut(pane).lyrics = Some(crate::presentation::model::LyricsState::new(
-            crate::infrastructure::lyrics::LyricsProvider::LrcLib,
-        ));
+        let _ = p.handle_navigate_to(
+            pane,
+            ViewData::new_lyrics(
+                crate::infrastructure::lyrics::LyricsProvider::LrcLib,
+                crate::presentation::model::LyricsViewMode::Selectable,
+            ),
+        );
         assert_eq!(p.list_shape(), vec![(QUEUE_PANE_ID, 1)]);
     }
 }

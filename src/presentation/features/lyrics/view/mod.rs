@@ -14,7 +14,7 @@ use self::{
 use crate::{
     infrastructure::{lyrics::LyricsProvider, support::load_state::LoadState},
     presentation::{
-        model::{pane::PaneId, LyricsState, LyricsViewMode, Message, MusicPlayer},
+        model::{pane::PaneId, LyricsData, LyricsViewMode, Message, MusicPlayer},
         theme,
         theme::AppTheme,
         ui::{
@@ -27,10 +27,10 @@ use crate::{
 pub(crate) fn view_lyrics<'a>(
     player: &'a MusicPlayer,
     pane: PaneId,
-    lyrics_state: &'a LyricsState,
+    data: &'a LyricsData,
 ) -> Element<'a, Message, AppTheme> {
-    if lyrics_state.editing {
-        return view_custom_editor(player, pane, lyrics_state);
+    if data.state.editing {
+        return view_custom_editor(player, pane, data);
     }
 
     let tr = player.strings;
@@ -39,22 +39,22 @@ pub(crate) fn view_lyrics<'a>(
         return empty_state(tr.play_a_track_for_lyrics);
     }
 
-    let displayed = lyrics_state.displayed_lyrics();
+    let displayed = data.state.displayed_lyrics();
     let lyrics_ready = displayed.is_some();
 
     let body: Element<'a, Message, AppTheme> =
-        if lyrics_state.mode == LyricsViewMode::Selectable && lyrics_ready {
-            view_select_editor(pane, &lyrics_state.editor)
+        if data.mode == LyricsViewMode::Selectable && lyrics_ready {
+            view_select_editor(pane, &data.state.editor)
         } else {
-            let mode = lyrics_state.mode;
-            let scrolled = lyrics_state.scrolled_to;
-            let picked = lyrics_state.picked_line;
-            match &lyrics_state.lyrics {
+            let mode = data.mode;
+            let scrolled = data.state.scrolled_to;
+            let picked = data.state.picked_line;
+            match &data.state.lyrics {
                 LoadState::Ready(_) => match displayed {
                     Some(lyrics) if lyrics.has_timed() && mode == LyricsViewMode::Synced => {
                         view_synced(pane, lyrics, scrolled)
                     }
-                    Some(_) => view_plain_notes(pane, &lyrics_state.plain_lines, picked),
+                    Some(_) => view_plain_notes(pane, &data.state.plain_lines, picked),
                     // `displayed` is always `Some` once lyrics are ready.
                     None => empty_state(""),
                 },
@@ -67,21 +67,21 @@ pub(crate) fn view_lyrics<'a>(
         .on_right_press(Message::CopyLyrics(pane))
         .into();
 
-    let note_idx = lyrics_state.note_target();
+    let note_idx = data.state.note_target(data.mode);
     let note_visible = match (displayed, note_idx) {
         (Some(lyrics), Some(idx)) => lyrics.lines.get(idx).is_some_and(|line| {
             !line.description.is_empty()
-                || (lyrics_state.note_line == Some(idx)
-                    && lyrics_state.note_editor.text().trim_end() != line.description)
+                || (data.state.note_line == Some(idx)
+                    && data.state.note_editor.text().trim_end() != line.description)
         }),
         _ => false,
     };
-    let corner_btn_data = if let Some(name) = lyrics_state.selected_custom.as_deref() {
+    let corner_btn_data = if let Some(name) = data.selected_custom.as_deref() {
         Some((
             tr.edit_lyrics,
             Message::EditCustomLyrics(pane, name.to_string()),
         ))
-    } else if lyrics_state.provider != LyricsProvider::Custom && !lyrics_state.lyrics.is_loading() {
+    } else if data.provider != LyricsProvider::Custom && !data.state.lyrics.is_loading() {
         Some((tr.refresh_lyrics, Message::RefreshLyrics(pane)))
     } else {
         None
@@ -97,21 +97,19 @@ pub(crate) fn view_lyrics<'a>(
     };
 
     let children = std::iter::once(body)
-        .chain(note_visible.then(|| view_note_block(pane, lyrics_state)))
+        .chain(note_visible.then(|| view_note_block(pane, data)))
         .chain(
-            view_translation_row(player, pane, lyrics_state)
+            view_translation_row(player, pane, data)
                 .map(|row| Container::new(row).style(bg_secondary()).into()),
         )
-        .chain([
-            Container::new(view_bottom_controls(player, pane, lyrics_state))
-                .style(bg_secondary())
-                .into(),
-        ]);
+        .chain([Container::new(view_bottom_controls(player, pane, data))
+            .style(bg_secondary())
+            .into()]);
     Column::with_children(children).into()
 }
 
-fn view_note_block(pane: PaneId, lyrics_state: &LyricsState) -> Element<'_, Message, AppTheme> {
-    iced::widget::text_editor(&lyrics_state.note_editor)
+fn view_note_block(pane: PaneId, data: &LyricsData) -> Element<'_, Message, AppTheme> {
+    iced::widget::text_editor(&data.state.note_editor)
         .on_action(move |a| Message::LyricNoteAction(pane, a))
         .style(|theme: &AppTheme, _| {
             let p = &theme.palette;

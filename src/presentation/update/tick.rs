@@ -64,7 +64,7 @@ impl MusicPlayer {
 
         for pane in self.pane_ids_unsorted() {
             self.refresh_stats_snapshot(pane);
-            if self.pane(pane).lyrics.is_some() {
+            if self.lyrics_in(pane).is_some() {
                 self.ensure_lyrics_for_current(pane);
                 self.flush_note_draft(pane);
                 task = task.chain(self.maybe_autoscroll_lyrics(pane));

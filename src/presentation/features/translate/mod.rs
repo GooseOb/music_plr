@@ -14,9 +14,9 @@ impl MusicPlayer {
     /// The track whose lyrics this pane shows plus its text, captured together
     /// so a translation request always matches the lyrics it was started from.
     fn translate_source(&self, pane: PaneId) -> Option<(String, String)> {
-        let state = self.pane(pane).lyrics.as_ref()?;
-        let track_id = state.track_id.clone()?;
-        let text = state.displayed_lyrics()?.to_edit_text();
+        let data = self.lyrics_in(pane)?;
+        let track_id = data.state.track_id.clone()?;
+        let text = data.state.displayed_lyrics()?.to_edit_text();
         (!text.trim().is_empty()).then_some((track_id, text))
     }
 
@@ -216,10 +216,8 @@ impl MusicPlayer {
             return Task::none();
         }
         if self
-            .pane(pane)
-            .lyrics
-            .as_ref()
-            .and_then(|s| s.track_id.as_deref())
+            .lyrics_in(pane)
+            .and_then(|data| data.state.track_id.as_deref())
             != Some(track_id)
         {
             self.notify_error((self.strings.translation_failed)("track changed"));
@@ -229,14 +227,14 @@ impl MusicPlayer {
             self.dialog = None;
         }
         self.flush_note_draft(pane);
-        if let Some(state) = &mut self.pane_mut(pane).lyrics {
-            state.track_id = Some(track_id.to_string());
-            state.edit_name = language.to_string();
-            state.edit_content = iced::widget::text_editor::Content::with_text(text);
-            state.editing = true;
-            state.editing_custom_name = None;
-            state.viewport = None;
-            state.reset_note_state();
+        if let Some(data) = self.lyrics_in_mut(pane) {
+            data.state.track_id = Some(track_id.to_string());
+            data.state.edit_name = language.to_string();
+            data.state.edit_content = iced::widget::text_editor::Content::with_text(text);
+            data.state.editing = true;
+            data.state.editing_custom_name = None;
+            data.state.viewport = None;
+            data.state.reset_note_state();
         }
         self.notify(self.strings.translation_ready);
         Task::none()
@@ -293,7 +291,10 @@ mod tests {
     };
 
     use super::*;
-    use crate::{infrastructure::lyrics::LyricsProvider, presentation::model::LyricsState};
+    use crate::{
+        infrastructure::lyrics::LyricsProvider,
+        presentation::model::{LyricsData, ViewKind},
+    };
 
     const TRACK: &str = "youtube:track1";
 
@@ -301,15 +302,18 @@ mod tests {
         let mut player =
             MusicPlayer::new_with(crate::infrastructure::data::config::Config::default());
         let pane = player.session.focused;
-        let mut lyrics = LyricsState::new(LyricsProvider::LrcLib);
-        lyrics.track_id = Some(TRACK.to_string());
-        lyrics.lyrics = LoadState::Ready(Arc::new(crate::infrastructure::lyrics::Lyrics {
+        player.view_data_in_mut(pane).kind = ViewKind::Lyrics(LyricsData {
+            provider: LyricsProvider::LrcLib,
+            ..Default::default()
+        });
+        let data = player.lyrics_in_mut(pane).unwrap();
+        data.state.track_id = Some(TRACK.to_string());
+        data.state.lyrics = LoadState::Ready(Arc::new(crate::infrastructure::lyrics::Lyrics {
             lines: Vec::new(),
             plain: "line".into(),
             provider: LyricsProvider::LrcLib,
             translations: Vec::new(),
         }));
-        player.pane_mut(pane).lyrics = Some(lyrics);
         (player, pane)
     }
 
@@ -326,13 +330,13 @@ mod tests {
         let (mut player, pane) = player();
         let (rid, _) = track_request(&mut player, pane);
         let _ = player.process_translation_done(rid + 1, pane, TRACK, "German", "Hallo");
-        assert!(!player.pane(pane).lyrics.as_ref().unwrap().editing);
+        assert!(!player.lyrics_in(pane).unwrap().state.editing);
         assert!(player.translation_in_flight(pane));
 
         let _ = player.process_translation_done(rid, pane, TRACK, "German", "Hallo");
-        let state = player.pane(pane).lyrics.as_ref().unwrap();
-        assert!(state.editing);
-        assert_eq!(state.edit_name, "German");
+        let data = player.lyrics_in(pane).unwrap();
+        assert!(data.state.editing);
+        assert_eq!(data.state.edit_name, "German");
         assert!(!player.translation_in_flight(pane));
     }
 
@@ -341,7 +345,7 @@ mod tests {
         let (mut player, pane) = player();
         let (rid, _) = track_request(&mut player, pane);
         let _ = player.process_translation_done(rid, pane, "youtube:other", "German", "Hallo");
-        assert!(!player.pane(pane).lyrics.as_ref().unwrap().editing);
+        assert!(!player.lyrics_in(pane).unwrap().state.editing);
         assert!(!player.translation_in_flight(pane));
     }
 

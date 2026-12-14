@@ -7,9 +7,8 @@ use iced::{
 use crate::{
     presentation::{
         icons,
-        model::{Message, MusicPlayer},
-        theme,
-        theme::AppTheme,
+        model::{Message, MusicPlayer, ViewKind},
+        theme::{self, AppTheme},
         ui::{
             styles::{
                 bg_tertiary, fg_secondary, icon_style_fg, icon_style_fg_muted,
@@ -108,7 +107,7 @@ pub(crate) fn view_playbar<'a>(player: &'a MusicPlayer) -> Element<'a, Message, 
         playbar_toggle_button(icons::HEART_ICON, liked).on_press(Message::ToggleCurrentTrackLike)
     });
 
-    let lyrics_open = player.focused_pane().lyrics.is_some();
+    let lyrics_open = matches!(player.focused_pane().view_data().kind, ViewKind::Lyrics(_));
     let lyrics_btn = playbar_toggle_button(icons::LYRICS_ICON, lyrics_open)
         .on_press(Message::ShowLyrics(player.session.focused));
 

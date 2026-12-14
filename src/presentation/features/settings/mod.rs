@@ -460,7 +460,7 @@ mod tests {
     use crate::{
         domain::catalog::ProviderId,
         infrastructure::{data::config, lyrics::LyricsProvider, providers::ArtistSectionKind},
-        presentation::model::{LyricsState, ViewData},
+        presentation::model::{LyricsData, ViewData, ViewKind},
     };
 
     /// The provider lists read a process-global mirror, so the tests that
@@ -601,7 +601,10 @@ mod tests {
         let _guard = lock();
         let mut player = player();
         player.config.default_lyrics_provider = LyricsProvider::NetEase;
-        player.pane_mut(0).lyrics = Some(LyricsState::new(LyricsProvider::Genius));
+        player.view_data_in_mut(0).kind = ViewKind::Lyrics(LyricsData {
+            provider: LyricsProvider::Genius,
+            ..Default::default()
+        });
 
         player.handle_settings_change(SettingsChange::LyricsProviderEnabled(
             LyricsProvider::Genius,
@@ -609,7 +612,7 @@ mod tests {
         ));
 
         assert_eq!(
-            player.pane(0).lyrics.as_ref().unwrap().provider,
+            player.lyrics_in(0).unwrap().provider,
             LyricsProvider::NetEase
         );
     }

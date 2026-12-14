@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     search: "搜索",
     downloads: "下载",
     settings: "设置",
+    lyrics: "歌词",
     library: "媒体库",
     nothing_saved_yet: "还没有保存任何内容",
     new_playlist_name: "新播放列表名称",

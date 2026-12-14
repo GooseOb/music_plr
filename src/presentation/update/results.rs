@@ -405,28 +405,28 @@ impl MusicPlayer {
         let mut tasks = Vec::new();
         let panes: Vec<PaneId> = self.pane_ids_unsorted();
         for pane in panes {
-            let waiting = self.pane(pane).lyrics.as_ref().is_some_and(|state| {
-                state.track_id.as_deref() == Some(track_id)
-                    && state.provider == provider
-                    && !state.editing
+            let waiting = self.lyrics_in(pane).is_some_and(|data| {
+                data.state.track_id.as_deref() == Some(track_id)
+                    && data.provider == provider
+                    && !data.state.editing
             });
             if !waiting {
                 continue;
             }
             self.flush_note_draft(pane);
-            let Some(state) = self.pane_mut(pane).lyrics.as_mut() else {
+            let Some(data) = self.lyrics_in_mut(pane) else {
                 continue;
             };
             match &shared {
-                Ok(lyrics) => Self::install_lyrics(state, Arc::clone(lyrics)),
+                Ok(lyrics) => Self::install_lyrics(data, Arc::clone(lyrics)),
                 Err(e) => {
-                    state.lyrics =
+                    data.state.lyrics =
                         crate::infrastructure::support::load_state::LoadState::Failed(e.clone());
-                    state.reset_translation_state();
-                    state.reset_note_state();
+                    data.state.reset_translation_state();
+                    data.state.reset_note_state();
                 }
             }
-            state.track_id = Some(track_id.to_owned());
+            data.state.track_id = Some(track_id.to_owned());
             self.sync_lyrics_editor(pane);
             tasks.push(self.scroll_lyrics_to_active(pane));
         }
@@ -459,12 +459,12 @@ impl MusicPlayer {
         let mut cache_write: Option<crate::infrastructure::lyrics::Lyrics> = None;
         let panes: Vec<PaneId> = self.pane_ids_unsorted();
         for pane in panes {
-            let waiting = self.pane(pane).lyrics.as_ref().is_some_and(|state| {
-                state.track_id.as_deref() == Some(track_id)
-                    && state.provider == provider
-                    && !state.editing
+            let waiting = self.lyrics_in(pane).is_some_and(|data| {
+                data.state.track_id.as_deref() == Some(track_id)
+                    && data.provider == provider
+                    && !data.state.editing
                     && matches!(
-                        state.lyrics,
+                        data.state.lyrics,
                         crate::infrastructure::support::load_state::LoadState::Ready(_)
                     )
             });
@@ -474,17 +474,15 @@ impl MusicPlayer {
             let language = match &result {
                 Ok(t) => t.language.clone(),
                 Err(_) => match self
-                    .pane(pane)
-                    .lyrics
-                    .as_ref()
-                    .and_then(|s| s.loading_translation.clone())
+                    .lyrics_in(pane)
+                    .and_then(|data| data.state.loading_translation.clone())
                 {
                     Some(language) => language,
                     None => continue,
                 },
             };
-            let wants_it = self.pane(pane).lyrics.as_ref().is_some_and(|state| {
-                state.loading_translation.as_deref() == Some(language.as_str())
+            let wants_it = self.lyrics_in(pane).is_some_and(|data| {
+                data.state.loading_translation.as_deref() == Some(language.as_str())
             });
             if !wants_it {
                 continue;
@@ -492,14 +490,14 @@ impl MusicPlayer {
             self.flush_note_draft(pane);
             let mut failure = None;
             {
-                let Some(state) = self.pane_mut(pane).lyrics.as_mut() else {
+                let Some(data) = self.lyrics_in_mut(pane) else {
                     continue;
                 };
-                state.loading_translation = None;
+                data.state.loading_translation = None;
                 match &result {
                     Ok(translation) => {
                         let crate::infrastructure::support::load_state::LoadState::Ready(lyrics) =
-                            &mut state.lyrics
+                            &mut data.state.lyrics
                         else {
                             continue;
                         };
@@ -514,15 +512,15 @@ impl MusicPlayer {
                             lyrics.translations.push(translation.clone());
                         }
                         cache_write.get_or_insert_with(|| lyrics.clone());
-                        state.selected_translation = Some(language.clone());
-                        Self::refresh_displayed_lyrics(state);
+                        data.state.selected_translation = Some(language.clone());
+                        Self::refresh_displayed_lyrics(data);
                     }
                     Err(e) => {
                         failure = Some(e.clone());
-                        state.reset_note_state();
+                        data.state.reset_note_state();
                     }
                 }
-                state.track_id = Some(track_id.to_owned());
+                data.state.track_id = Some(track_id.to_owned());
             }
             self.sync_lyrics_editor(pane);
             tasks.push(self.scroll_lyrics_to_active(pane));

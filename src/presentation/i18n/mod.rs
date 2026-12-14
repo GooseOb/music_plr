@@ -97,6 +97,7 @@ pub struct Strings {
     pub search: &'static str,
     pub downloads: &'static str,
     pub settings: &'static str,
+    pub lyrics: &'static str,
     pub library: &'static str,
     pub nothing_saved_yet: &'static str,
     pub new_playlist_name: &'static str,
