@@ -21,7 +21,7 @@ page or anything that measures geometry. State ownership is in
   mode has none.
 - **Queue panel** (`QUEUE_MIN_WIDTH = 240.0`; the Up Next header's shuffle button
   randomizes the upcoming tracks); **Playbar**: track info, progress, controls
-  (repeat), volume.
+  (repeat), volume; its play control is a spinner while a track loads.
 - **Overlays**: exclusive `Dialog`, drop indicator, per-pane search-history
   dropdown, floating date picker and toast, stacked with `iced::widget::Stack`.
 

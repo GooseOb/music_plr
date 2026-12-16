@@ -65,9 +65,9 @@ pub(crate) fn view_playbar<'a>(player: &'a MusicPlayer) -> Element<'a, Message, 
                     .padding(theme::SPACING_2XS)
                     .on_press(Message::PreviousTrack)
                     .into(),
-                play_pause_button(player.is_playing)
+                play_pause_button(player.is_playing, player.track_loading)
                     .padding(theme::SPACING_SM)
-                    .on_press(Message::TogglePlayPause)
+                    .on_press_maybe((!player.track_loading).then_some(Message::TogglePlayPause))
                     .into(),
                 icon_button(skip_forward, theme::ICON_SIZE_MD, icon_style_fg())
                     .padding(theme::SPACING_2XS)
@@ -85,7 +85,7 @@ pub(crate) fn view_playbar<'a>(player: &'a MusicPlayer) -> Element<'a, Message, 
         player.progress,
         player.progress_at,
         player.duration,
-        player.is_playing,
+        player.is_playing && !player.track_loading,
     )
     .into();
 

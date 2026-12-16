@@ -155,6 +155,8 @@ impl AudioPlayer {
                         st.stream_finished = false;
                         st.cache_ready = false;
                         st.has_output = false;
+                        st.is_playing = false;
+                        st.progress = 0.0;
                     }
                 };
             }
@@ -398,6 +400,7 @@ impl AudioPlayer {
                                         output = None;
                                         if let Ok(mut st) = state_clone.lock() {
                                             st.has_output = false;
+                                            st.is_playing = false;
                                             st.progress = 0.0;
                                         }
                                         if let Some((child, alive, stderr_buf)) =
@@ -555,7 +558,20 @@ impl AudioPlayer {
         Some(player)
     }
 
+    /// Clear the previous track's playback state as soon as a switch is
+    /// requested, before the output thread picks the command up: a tick that
+    /// lands in between must not read the old source as the new track playing.
+    fn mark_switch(&self, duration: f32) {
+        if let Ok(mut st) = self.state.lock() {
+            st.is_playing = false;
+            st.progress = 0.0;
+            st.duration = duration;
+            st.stream_finished = false;
+        }
+    }
+
     pub fn play_stream_cache(&self, url: &str, duration: f32, cache_path: PathBuf, gain: f32) {
+        self.mark_switch(duration);
         let _ = self.cmd_tx.send(PlayerCommand::StreamAndCache {
             url: url.to_string(),
             duration,
@@ -565,6 +581,7 @@ impl AudioPlayer {
     }
 
     pub fn play_stream_http(&self, url: &str, duration: f32, cache_path: PathBuf, gain: f32) {
+        self.mark_switch(duration);
         let _ = self.cmd_tx.send(PlayerCommand::StreamHttp {
             url: url.to_string(),
             duration,
@@ -574,6 +591,7 @@ impl AudioPlayer {
     }
 
     pub fn play_cached(&self, cache_path: PathBuf, duration: f32, gain: f32) {
+        self.mark_switch(duration);
         let _ = self.cmd_tx.send(PlayerCommand::PlayCached {
             cache_path,
             duration,
@@ -883,4 +901,38 @@ fn spawn_stream_to_cache(
     copy_reader_to_file(stdout, path, alive_flag.clone(), "yt-dlp");
 
     Some((child, alive_flag, stderr_buf))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn starting_a_track_switch_drops_the_previous_state() {
+        let (cmd_tx, _cmd_rx) = mpsc::channel();
+        let state = Arc::new(Mutex::new(PlayerState {
+            is_playing: true,
+            duration: 200.0,
+            progress: 0.5,
+            volume: 1.0,
+            stream_finished: true,
+            cache_ready: true,
+            has_output: true,
+            error: None,
+            client_event: None,
+            outdated_hint: false,
+        }));
+        let audio = AudioPlayer {
+            cmd_tx,
+            state: state.clone(),
+        };
+
+        audio.mark_switch(120.0);
+
+        let st = state.lock().unwrap();
+        assert!(!st.is_playing);
+        assert!(st.progress.abs() < f32::EPSILON);
+        assert!((st.duration - 120.0).abs() < f32::EPSILON);
+        assert!(!st.stream_finished);
+    }
 }

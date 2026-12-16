@@ -271,6 +271,7 @@ impl MusicPlayer {
         self.track_loading = true;
         self.progress = 0.0;
         self.progress_at = std::time::Instant::now();
+        self.duration = track.duration() as f32;
         // The active track changed: drop any cached lyrics so the overlay
         // re-fetches for the new track when reopened.
         self.clear_lyrics_for_track_change();
@@ -577,12 +578,13 @@ impl MusicPlayer {
     /// clock while playing. The progress bar draws from this without polling;
     /// slow ticks re-anchor it against the audio thread to correct drift.
     pub fn playback_progress(&self) -> f32 {
-        let clamp = crate::domain::playback::clamp_fraction;
-        if self.is_playing && self.duration > 0.0 {
-            clamp(self.progress + self.progress_at.elapsed().as_secs_f32() / self.duration)
-        } else {
-            clamp(self.progress)
-        }
+        crate::domain::playback::clamp_fraction(
+            if self.is_playing && !self.track_loading && self.duration > 0.0 {
+                self.progress + self.progress_at.elapsed().as_secs_f32() / self.duration
+            } else {
+                self.progress
+            },
+        )
     }
 
     /// Seek to an absolute playback position in seconds (used by clicking a
@@ -653,5 +655,20 @@ mod tests {
         assert!((p.playback_progress() - 0.5).abs() < 0.02);
         p.is_playing = false;
         assert!((p.playback_progress() - 0.5).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn progress_does_not_advance_while_a_track_loads() {
+        let mut p = player();
+        p.duration = 100.0;
+        p.progress = 0.25;
+        p.progress_at = std::time::Instant::now()
+            .checked_sub(std::time::Duration::from_secs(10))
+            .unwrap();
+        p.is_playing = true;
+        p.track_loading = true;
+        assert!((p.playback_progress() - 0.25).abs() < f32::EPSILON);
+        p.track_loading = false;
+        assert!(p.playback_progress() > 0.34);
     }
 }

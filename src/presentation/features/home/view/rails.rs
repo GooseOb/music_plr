@@ -48,8 +48,8 @@ pub(super) fn continue_strip(player: &MusicPlayer) -> Option<Element<'_, Message
                 [
                     image,
                     info.into(),
-                    play_pause_button(player.is_playing)
-                        .on_press(Message::TogglePlayPause)
+                    play_pause_button(player.is_playing, player.track_loading)
+                        .on_press_maybe((!player.track_loading).then_some(Message::TogglePlayPause))
                         .into(),
                 ]
                 .into_iter(),

@@ -10,6 +10,12 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-16
+
+### Fixed
+
+- When starting a new song: progress is reset, loader is shown instead of the pause button (that had no effect).
+
 ## [1.8.2] - 2026-12-14
 
 ### Added
@@ -333,7 +339,8 @@ Plain lyrics are now displayed correctly when synced lyrics are not available.
 - Clearing non-main list selection on navigation.
 - Selection ordering; Ctrl+C / Ctrl+V now respect the hovered list.
 
-[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.8.2...HEAD
+[Unreleased]: https://github.com/GooseOb/music_plr/compare/v1.8.3...HEAD
+[1.8.3]: https://github.com/GooseOb/music_plr/compare/v1.8.2...v1.8.3
 [1.8.2]: https://github.com/GooseOb/music_plr/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/GooseOb/music_plr/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/GooseOb/music_plr/compare/v1.7.4...v1.8.0

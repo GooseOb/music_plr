@@ -33,12 +33,12 @@ pub(crate) fn leading_control(
     is_current: bool,
 ) -> Element<'_, Message, AppTheme> {
     if is_current {
-        play_pause_button(player.is_playing)
+        play_pause_button(player.is_playing, player.track_loading)
             .padding(theme::SPACING_2XS)
-            .on_press(Message::TogglePlayPause)
+            .on_press_maybe((!player.track_loading).then_some(Message::TogglePlayPause))
             .into()
     } else if is_hovered && !trashed {
-        play_pause_button(false)
+        play_pause_button(false, false)
             .padding(theme::SPACING_2XS)
             .on_press(Message::PlayTrackAt(pos))
             .into()

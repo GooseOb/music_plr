@@ -25,4 +25,7 @@ command channel; decoding is fully native via symphonia.
   in-memory cache afterwards.
 - **Progress** is a `(fraction, Instant)` anchor interpolated with the wall clock;
   the progress bar draws straight from it, which is why the 1Hz tick is enough.
+  While a track switch is in flight (`track_loading`) the anchor is not
+  interpolated and the play control shows the spinner: the previous track's
+  position must not read as the new one already playing.
 

@@ -3,6 +3,7 @@ use iced::{
     Element, Length,
 };
 
+use super::spinner::Spinner;
 use crate::presentation::{
     i18n::{Direction, Strings},
     icons,
@@ -35,8 +36,16 @@ pub fn search_button(on_press: Option<Message>) -> Button<'static, Message, AppT
         .on_press_maybe(on_press)
 }
 
-pub fn play_pause_button(is_playing: bool) -> Button<'static, Message, AppTheme> {
-    Button::new(
+/// Play/pause control; while a track is loading it shows a spinner instead,
+/// since there is nothing to pause yet.
+pub fn play_pause_button(is_playing: bool, loading: bool) -> Button<'static, Message, AppTheme> {
+    let content: Element<'static, Message, AppTheme> = if loading {
+        Element::new(
+            Spinner::new(theme::ICON_SIZE_LG).style(|theme| super::spinner::Style {
+                color: theme.palette.fg_on_accent,
+            }),
+        )
+    } else {
         icons::icon(
             if is_playing {
                 icons::PAUSE_ICON
@@ -45,9 +54,10 @@ pub fn play_pause_button(is_playing: bool) -> Button<'static, Message, AppTheme>
             },
             theme::ICON_SIZE_LG,
         )
-        .style(icon_style_primary()),
-    )
-    .style(button_style_primary())
+        .style(icon_style_primary())
+        .into()
+    };
+    Button::new(content).style(button_style_primary())
 }
 
 pub fn toggle_bookmark_button(is_saved: bool) -> Button<'static, Message, AppTheme> {

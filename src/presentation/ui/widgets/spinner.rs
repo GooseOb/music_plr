@@ -57,13 +57,18 @@ pub struct Spinner<'a, Message> {
     _message: PhantomData<Message>,
 }
 
-impl<Message> Spinner<'_, Message> {
+impl<'a, Message> Spinner<'a, Message> {
     pub fn new(size: f32) -> Self {
         Self {
             size,
             class: AppTheme::default(),
             _message: PhantomData,
         }
+    }
+
+    pub fn style(mut self, class: impl Fn(&AppTheme) -> Style + 'a) -> Self {
+        self.class = Box::new(class);
+        self
     }
 }
 
