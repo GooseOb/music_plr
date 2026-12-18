@@ -10,6 +10,10 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+### Fixed
+
+- Reduced latency between playback start, end, error and the UI reflecting it.
+
 ## [1.8.3] - 2026-12-16
 
 ### Fixed

@@ -111,7 +111,10 @@ events use the same push bridge (`Message::MediaEvent`).
 The 1Hz tick (`tick_subscription`) is unconditional and does only periodic work:
 sync audio state, detect stream end → auto-advance, send media-control updates,
 re-anchor progress, expire timers, flush debounced renames, register finished
-stream caches. No result is ever delivered by polling.
+stream caches. Audio state changes (a source starting or ending, a stream cache
+completing, an error being recorded) arrive as pushed
+`BackendResult::AudioChanged`, which runs the same reconciliation at once.
+Results are delivered by push.
 
 Results carry a request id (`rid`) and are routed to the requesting pane's slot
 by `slot_for_request`, which scans all panes. `SearchResultsAppend(rid, tracks,

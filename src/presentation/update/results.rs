@@ -265,6 +265,10 @@ impl MusicPlayer {
                 crate::infrastructure::audio::save_gains(&self.normalization_cache);
                 Task::none()
             }
+            BackendResult::AudioChanged => {
+                self.reconcile_audio();
+                Task::none()
+            }
             BackendResult::LocalFilesPicked(paths) => {
                 if !paths.is_empty() {
                     self.handle_add_local_music(&paths);

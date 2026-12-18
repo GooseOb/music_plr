@@ -336,7 +336,12 @@ impl MusicPlayer {
                         && !crate::infrastructure::support::deps::installed_via_app(*k)
                 })
                 .collect();
-        let audio = AudioPlayer::new(0.8);
+        let audio = AudioPlayer::new(0.8, {
+            let result_tx = result_tx.clone();
+            move || {
+                let _ = result_tx.send(BackendResult::AudioChanged);
+            }
+        });
         let normalization_cache = crate::infrastructure::audio::load_gains();
         let mut player = Self {
             audio,

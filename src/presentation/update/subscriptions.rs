@@ -20,6 +20,8 @@ impl MusicPlayer {
     /// The progress bar animates from the wall clock at draw time, so 1Hz
     /// suffices for everything the tick does: time texts, drift correction,
     /// and end-of-track detection (auto-advance can lag up to a second).
+    /// A source starting is pushed from the audio thread, so the loader
+    /// clears immediately.
     #[allow(clippy::unused_self)]
     fn tick_subscription(&self) -> Subscription<Message> {
         iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick)

@@ -80,7 +80,7 @@ impl AudioPlayer {
     /// further would mean hoisting that state into a struct purely to satisfy
     /// a line count, so the length is deliberate.
     #[allow(unused_assignments, clippy::too_many_lines)]
-    pub fn new(initial_volume: f32) -> Self {
+    pub fn new(initial_volume: f32, on_change: impl Fn() + Send + 'static) -> Self {
         let state = Arc::new(Mutex::new(PlayerState {
             is_playing: false,
             duration: 0.0,
@@ -130,6 +130,9 @@ impl AudioPlayer {
             // when `StreamAndCache` arrives and read by the progressive-decode
             // block below (which runs outside that match arm's scope).
             let mut pending_gain: f32 = 1.0;
+            // Whether the current source already reported reaching its end, so
+            // the empty player wakes the UI once rather than on every poll.
+            let mut finished_reported: bool = false;
 
             /// Kill yt-dlp, stop playback, and reset pipeline state.
             /// Deliberately leaves cache files alone — those are owned by
@@ -158,6 +161,7 @@ impl AudioPlayer {
                         st.is_playing = false;
                         st.progress = 0.0;
                     }
+                    finished_reported = false;
                 };
             }
 
@@ -272,6 +276,7 @@ impl AudioPlayer {
                                 &mut output_stream,
                             ) {
                                 output = Some(active);
+                                on_change();
                             }
 
                             // No temp file or streaming state for direct playback;
@@ -315,6 +320,7 @@ impl AudioPlayer {
                     Err(mpsc::RecvTimeoutError::Disconnected) => break,
                 }
 
+                let mut report_end = false;
                 if let Some(s) = &output {
                     if let Ok(mut st) = state_clone.lock() {
                         st.is_playing = !s.empty() && !s.is_paused();
@@ -324,8 +330,13 @@ impl AudioPlayer {
                             st.is_playing = false;
                             st.progress = 0.0;
                             st.stream_finished = true;
+                            report_end = !finished_reported;
+                            finished_reported = true;
                         }
                     }
+                }
+                if report_end {
+                    on_change();
                 }
 
                 // Detect download completion: the cache file is whole once
@@ -390,6 +401,7 @@ impl AudioPlayer {
                                                 crate::infrastructure::providers::ytdlp::STREAM_FORMAT,
                                                 &|event| {
                                                     set_client_event(&state_clone, event);
+                                                    on_change();
                                                 },
                                             );
                                         // Drop the partial output and truncate
@@ -422,6 +434,7 @@ impl AudioPlayer {
                                     }
                                     st.error = Some(error_msg);
                                 }
+                                on_change();
                             }
                         }
                         ytdlp.take();
@@ -446,12 +459,16 @@ impl AudioPlayer {
                                         pending_gain,
                                         &mut output_stream,
                                     );
+                                    if output.is_some() {
+                                        on_change();
+                                    }
                                 }
                             }
                         }
                         if let Ok(mut st) = state_clone.lock() {
                             st.cache_ready = true;
                         }
+                        on_change();
                     }
                 }
 
@@ -477,6 +494,7 @@ impl AudioPlayer {
                                 &mut output_stream,
                             ) {
                                 output = Some(active);
+                                on_change();
                             }
                         }
                     }
@@ -559,8 +577,8 @@ impl AudioPlayer {
     }
 
     /// Clear the previous track's playback state as soon as a switch is
-    /// requested, before the output thread picks the command up: a tick that
-    /// lands in between must not read the old source as the new track playing.
+    /// requested, before the output thread picks the command up, so a tick
+    /// landing in between reads a pending switch.
     fn mark_switch(&self, duration: f32) {
         if let Ok(mut st) = self.state.lock() {
             st.is_playing = false;

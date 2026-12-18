@@ -658,7 +658,7 @@ mod tests {
     }
 
     #[test]
-    fn progress_does_not_advance_while_a_track_loads() {
+    fn progress_stays_anchored_while_a_track_loads() {
         let mut p = player();
         p.duration = 100.0;
         p.progress = 0.25;

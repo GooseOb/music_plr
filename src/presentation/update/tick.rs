@@ -50,14 +50,9 @@ impl MusicPlayer {
         self.seed_home_row_thumbnails();
         self.update_thumbnails();
 
-        let s = self.audio.get_state();
-        self.drain_audio_events();
-        self.sync_playback_state(&s);
+        self.reconcile_audio();
         self.tick_listen(self.is_playing);
-        self.register_pending_cache(&s);
-        self.auto_advance(&s);
 
-        self.update_media_controls_if_dirty();
         self.flush_session();
         self.flush_stats(false);
         self.flush_server_playlist_renames();
@@ -97,6 +92,20 @@ impl MusicPlayer {
         if let Some(event) = self.audio.take_client_event() {
             self.notify_client_event(event);
         }
+    }
+
+    /// Apply everything the output thread has published to the shared audio
+    /// state. Every step is idempotent and guarded by that state, so the
+    /// pushed change signal and the tick run the same path: the push applies
+    /// a change immediately, the tick re-anchors progress and picks up state
+    /// written without a signal (the device error callback).
+    pub(crate) fn reconcile_audio(&mut self) {
+        let s = self.audio.get_state();
+        self.drain_audio_events();
+        self.sync_playback_state(&s);
+        self.register_pending_cache(&s);
+        self.auto_advance(&s);
+        self.update_media_controls_if_dirty();
     }
 
     fn sync_playback_state(&mut self, s: &crate::infrastructure::audio::PlayerState) {

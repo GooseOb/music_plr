@@ -44,6 +44,10 @@ pub enum BackendResult {
         crate::infrastructure::lyrics::LyricsProvider,
     ),
     NormalizationComputed(String, f32),
+    /// The audio thread changed playback state; the UI re-reads the shared
+    /// audio state and reconciles. A wake-up, not a delta: the snapshot is the
+    /// single source of truth and holds the details.
+    AudioChanged,
     CardPlaylistReady(String, Vec<Track>),
     /// An artist id was resolved on `provider` (by name) for the page that
     /// issued request `rid`; cached into the page's known provider ids.
